@@ -1,5 +1,9 @@
 # JAR
 
+[![CI](https://github.com/prakulhiremath/jar/actions/workflows/ci.yml/badge.svg)](https://github.com/prakulhiremath/jar/actions/workflows/ci.yml)
+[![No dependencies](https://img.shields.io/badge/dependencies-none-0e8a16)](package.json)
+[![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
+
 **Kya? Know your algae.**
 
 An open bench for algae growth media. Put chemicals in a jar by name or by formula, and get back the pH, the nutrient balance, how far light reaches and whether anything is about to precipitate. Plus a field atlas of twenty four species.
