@@ -51,39 +51,15 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: '22' }
-      - run: npx --yes playwright@1.49.0 install --with-deps chromium
-      - name: Open the atlas and the bench
+      - name: Install a browser, outside the repo
+        working-directory: /tmp
         run: |
-          cat > /tmp/check.mjs <<'JS'
-          import { chromium } from 'playwright';
-          import { createServer } from 'node:http';
-          import { readFile } from 'node:fs/promises';
-          import { extname, join, normalize } from 'node:path';
-          const types = { '.html':'text/html', '.js':'text/javascript', '.json':'application/json',
-                          '.png':'image/png', '.css':'text/css' };
-          const srv = createServer(async (req, res) => {
-            try {
-              const p = join(process.cwd(), normalize(decodeURI(req.url.split('?')[0])));
-              res.writeHead(200, { 'content-type': types[extname(p)] || 'application/octet-stream' });
-              res.end(await readFile(p));
-            } catch { res.writeHead(404); res.end('not found'); }
-          }).listen(8099);
-          const browser = await chromium.launch();
-          let bad = [];
-          for (const page of ['/web/index.html', '/web/bench.html']) {
-            const pg = await browser.newPage();
-            pg.on('pageerror', e => bad.push(`${page}: ${e.message}`));
-            pg.on('console', m => { if (m.type() === 'error') bad.push(`${page}: ${m.text()}`); });
-            await pg.goto('http://127.0.0.1:8099' + page, { waitUntil: 'load' });
-            await pg.waitForTimeout(3000);
-            const w = await pg.evaluate(() => document.documentElement.scrollWidth);
-            if (w > 1300) bad.push(`${page}: horizontal overflow, scrollWidth ${w}`);
-            await pg.close();
-          }
-          await browser.close(); srv.close();
-          // three.js comes from a CDN the runner may not reach; that is not a code error
-          bad = bad.filter(m => !/cdn\.jsdelivr|Failed to (fetch|load)|ERR_|net::/i.test(m));
-          if (bad.length) { console.error(bad.join('\n')); process.exit(1); }
-          console.log('both pages loaded clean');
-          JS
-          node /tmp/check.mjs
+          mkdir -p e2e && cd e2e
+          npm init -y >/dev/null
+          npm install --no-audit --no-fund playwright@1.49.0
+          npx playwright install --with-deps chromium
+          cp "$GITHUB_WORKSPACE/.github/e2e/check.mjs" .
+      - name: Open the atlas and the bench
+        run: node /tmp/e2e/check.mjs
+        env:
+          SITE: ${{ github.workspace }}
