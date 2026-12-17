@@ -1,0 +1,89 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    name: Tests on Node ${{ matrix.node }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['18', '20', '22']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Run the test suite
+        run: node --test
+
+  no-dependencies:
+    name: No dependencies, no build step
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Refuse lockfiles and node_modules
+        run: |
+          for f in package-lock.json yarn.lock pnpm-lock.yaml node_modules; do
+            if [ -e "$f" ]; then echo "::error::$f was committed. This project has no dependencies, see CONTRIBUTING.md"; exit 1; fi
+          done
+      - name: Refuse runtime dependencies in package.json
+        run: |
+          node -e '
+            const p = require("./package.json");
+            for (const k of ["dependencies", "peerDependencies", "devDependencies"]) {
+              if (p[k] && Object.keys(p[k]).length) {
+                console.error(`::error::package.json has ${k}. Open a discussion first, see CONTRIBUTING.md`);
+                process.exit(1);
+              }
+            }
+            console.log("no dependencies, good");
+          '
+
+  pages-load:
+    name: Pages load with no console errors
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - run: npx --yes playwright@1.49.0 install --with-deps chromium
+      - name: Open the atlas and the bench
+        run: |
+          cat > /tmp/check.mjs <<'JS'
+          import { chromium } from 'playwright';
+          import { createServer } from 'node:http';
+          import { readFile } from 'node:fs/promises';
+          import { extname, join, normalize } from 'node:path';
+          const types = { '.html':'text/html', '.js':'text/javascript', '.json':'application/json',
+                          '.png':'image/png', '.css':'text/css' };
+          const srv = createServer(async (req, res) => {
+            try {
+              const p = join(process.cwd(), normalize(decodeURI(req.url.split('?')[0])));
+              res.writeHead(200, { 'content-type': types[extname(p)] || 'application/octet-stream' });
+              res.end(await readFile(p));
+            } catch { res.writeHead(404); res.end('not found'); }
+          }).listen(8099);
+          const browser = await chromium.launch();
+          let bad = [];
+          for (const page of ['/web/index.html', '/web/bench.html']) {
+            const pg = await browser.newPage();
+            pg.on('pageerror', e => bad.push(`${page}: ${e.message}`));
+            pg.on('console', m => { if (m.type() === 'error') bad.push(`${page}: ${m.text()}`); });
+            await pg.goto('http://127.0.0.1:8099' + page, { waitUntil: 'load' });
+            await pg.waitForTimeout(3000);
+            const w = await pg.evaluate(() => document.documentElement.scrollWidth);
+            if (w > 1300) bad.push(`${page}: horizontal overflow, scrollWidth ${w}`);
+            await pg.close();
+          }
+          await browser.close(); srv.close();
+          // three.js comes from a CDN the runner may not reach; that is not a code error
+          bad = bad.filter(m => !/cdn\.jsdelivr|Failed to (fetch|load)|ERR_|net::/i.test(m));
+          if (bad.length) { console.error(bad.join('\n')); process.exit(1); }
+          console.log('both pages loaded clean');
+          JS
+          node /tmp/check.mjs

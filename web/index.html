@@ -1,0 +1,1229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JAR · Know your algae</title>
+<meta name="description" content="A field atlas of algae, and a free tool for anyone growing it. Twenty four species, their lineages, pH ranges, composition and what they are used for.">
+<meta name="theme-color" content="#000000">
+<meta name="claude:search" content="A field atlas of algae. It opens with a scroll driven 3D descent into a glass jar of living culture, then tells how algae made the air, why they matter now, a timeline, an interactive family tree of six lineages, charts of pH range and composition, and an index of twenty four species you can filter and compare.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+:root{
+  --bg:#000;--panel:#07100e;--panel2:#0b1614;--line:#1b2724;--ink:#f1f6f4;--dim:#8d9f99;
+  --algae:#0b5f66;--algae-ink:#2fd3b4;
+  --nav-h:62px;--radius:14px;--film:600vh;
+  --font:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --display:"Space Grotesk",Inter,system-ui,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,monospace;
+  --pad:max(5vw,20px);
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box;min-width:0}
+html{scrollbar-color:var(--algae-ink) #000;scrollbar-width:thin;scroll-padding-top:calc(var(--nav-h) + 14px)}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+@media (prefers-reduced-motion:reduce){:root{--film:100vh}
+  *,*::before,*::after{animation-duration:.001ms!important;transition-duration:.001ms!important}}
+::-webkit-scrollbar{width:12px;height:12px}
+::-webkit-scrollbar-track{background:#000}
+::-webkit-scrollbar-thumb{background:var(--algae-ink);border:3px solid #000;border-radius:99px}
+::selection{background:var(--algae-ink);color:#04120e}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 var(--font);
+  overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4{font-family:var(--display);font-weight:700;line-height:1.05;letter-spacing:-.035em;margin:0;text-wrap:balance}
+p{margin:0}a{color:inherit}button{font:inherit;color:inherit;background:none;border:0}
+:focus-visible{outline:2px solid var(--algae-ink);outline-offset:3px;border-radius:4px}
+.wrap{max-width:1200px;margin-inline:auto;padding-inline:var(--pad)}
+.band{padding-block:clamp(50px,7vw,108px)}
+.panel{background:var(--panel);border-block:1px solid var(--line)}
+.eye{display:block;margin-bottom:16px;font:600 11px/1 var(--font);letter-spacing:.18em;text-transform:uppercase;color:var(--dim)}
+.lede{max-width:24ch;font:700 clamp(28px,4vw,52px)/1.03 var(--display);letter-spacing:-.04em}
+.sub{margin-top:16px;max-width:64ch;color:var(--dim);font-size:16.5px}
+.link{color:var(--algae-ink);text-decoration-color:color-mix(in srgb,var(--algae-ink) 45%,transparent);
+  text-underline-offset:3px;transition:text-decoration-color .2s}
+.link:hover{text-decoration-color:var(--algae-ink)}
+.skip-link{position:absolute;left:-9999px;top:0;z-index:100;padding:14px 20px;background:var(--algae-ink);color:#04120e;font-weight:600;border-radius:0 0 10px 0}
+.skip-link:focus{left:0}
+.reveal{opacity:0;transform:translateY(18px);transition:opacity .7s,transform .7s}
+.reveal.in{opacity:1;transform:none}
+
+/* nav */
+.nav{position:fixed;inset:0 0 auto;z-index:50;height:var(--nav-h);background:#000;border-bottom:1px solid var(--line)}
+.nav .wrap{display:flex;align-items:center;justify-content:space-between;gap:14px;height:100%}
+.lock{display:inline-flex;align-items:center;gap:11px;flex:none;background:#060C08;border-radius:10px;padding:6px 14px 6px 6px;text-decoration:none;line-height:0}
+.lock img{height:26px;width:auto;display:block}
+.lock .div{width:1px;height:20px;background:#2b3a33}
+.lock .nm{font:700 20px/1 var(--display);letter-spacing:.055em;color:#3ee08f}
+.menu{display:flex;align-items:center;gap:2px;min-width:0;overflow-x:auto;scrollbar-width:none}
+.menu::-webkit-scrollbar{display:none}
+.menu a{flex:none;padding:8px 12px;border-radius:99px;font-size:14px;color:var(--dim);text-decoration:none;transition:color .18s,background .18s}
+.menu a:hover{color:var(--ink)}
+.menu a[aria-current=true]{color:var(--ink);background:#121b19}
+.go{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:9px 18px;border-radius:99px;
+  background:var(--algae-ink);color:#04120e;font-weight:600;font-size:14px;text-decoration:none;transition:background .9s,filter .18s;white-space:nowrap}
+.go:hover{filter:brightness(1.08)}
+@media(max-width:1040px){.menu{display:none}}
+
+/* film */
+#film{position:relative;height:var(--film)}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:1;background:#000}
+.film-ui{position:fixed;inset:var(--nav-h) 0 0;z-index:2;pointer-events:none}
+.cap{position:absolute;left:var(--pad);right:var(--pad);bottom:clamp(86px,15vh,164px);max-width:20ch;
+  opacity:0;transform:translateY(16px);transition:opacity .7s,transform .7s}
+.cap.on{opacity:1;transform:none}
+.cap b{display:block;font:600 11px/1 var(--font);letter-spacing:.2em;text-transform:uppercase;color:var(--algae-ink);margin-bottom:13px;transition:color .9s}
+.cap p{font:700 clamp(24px,3.6vw,46px)/1.1 var(--display);letter-spacing:-.04em;text-shadow:0 2px 40px rgba(0,0,0,.9)}
+.cap p em{font-style:normal;color:var(--algae-ink);transition:color .9s}
+.rail{position:absolute;right:var(--pad);top:50%;transform:translateY(-50%);width:2px;height:min(40vh,260px);background:rgba(255,255,255,.14);border-radius:2px;overflow:hidden}
+.rail i{display:block;width:100%;background:var(--algae-ink);height:0;transition:background .9s}
+.depth{position:absolute;right:calc(var(--pad) + 16px);top:50%;transform:translateY(-50%);font:500 11px/1.9 var(--mono);
+  letter-spacing:.1em;text-align:right;color:var(--dim);opacity:0;transition:opacity .5s}
+.depth.on{opacity:1}.depth b{color:var(--ink);font-weight:500}
+.filmskip{position:absolute;right:var(--pad);bottom:clamp(20px,4vh,34px);pointer-events:auto;min-height:40px;padding:10px 18px;
+  border:1px solid rgba(255,255,255,.22);border-radius:99px;font:500 12px/1 var(--font);letter-spacing:.07em;text-transform:uppercase;
+  color:var(--dim);cursor:pointer;background:rgba(0,0,0,.45);transition:.2s}
+.filmskip:hover{color:var(--ink);border-color:rgba(255,255,255,.6)}
+.filmskip[hidden]{display:none}
+.scrollcue{position:absolute;left:50%;bottom:clamp(20px,4vh,34px);transform:translateX(-50%);font:500 11px/1 var(--font);
+  letter-spacing:.2em;text-transform:uppercase;color:var(--dim);transition:opacity .5s;text-align:center}
+.scrollcue i{display:block;width:1px;height:24px;margin:10px auto 0;background:linear-gradient(var(--dim),transparent)}
+.landing{position:fixed;inset:var(--nav-h) 0 0;z-index:3;display:grid;align-content:center;pointer-events:none;opacity:0;transition:opacity .6s}
+.landing.on{opacity:1;pointer-events:auto}
+.landing h1{font-size:clamp(36px,6.6vw,92px);line-height:.98;letter-spacing:-.045em}
+.landing h1 em{font-style:normal;color:var(--algae-ink);transition:color .9s}
+.landing .intro{margin-top:18px;max-width:42ch;color:#c3d2cd;font-size:clamp(16px,1.6vw,19px)}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+.btn{display:inline-flex;align-items:center;gap:9px;min-height:50px;padding:12px 24px;border-radius:99px;text-decoration:none;font-weight:600;font-size:16px;transition:.18s;cursor:pointer}
+.btn-p{background:var(--ink);color:#04120e}.btn-p:hover{filter:brightness(.92)}
+.btn-s{border:1px solid rgba(255,255,255,.28);color:var(--ink);background:rgba(0,0,0,.35)}
+.btn-s:hover{border-color:var(--ink)}
+.ticker{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:24px;font-size:14px;color:var(--dim)}
+.ticker .dot{width:11px;height:11px;border-radius:50%;background:var(--algae-ink);flex:none;transition:background .9s}
+.ticker strong{font-weight:500;color:var(--ink)}
+.ticker button{cursor:pointer;color:var(--dim);text-decoration:underline;text-underline-offset:3px;padding:6px;font-size:13px}
+.ticker button:hover{color:var(--ink)}
+.after{position:relative;z-index:4;background:var(--bg)}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#story">Skip to content</a>
+<header class="nav">
+  <div class="wrap">
+    <a class="lock" href="#top" aria-label="JAR, top of page"><img src="mark.png" alt=""><span class="div"></span><span class="nm">JAR</span></a>
+    <nav class="menu" id="menu" aria-label="Sections">
+      <a href="#story">Story</a><a href="#why">Why now</a><a href="#timeline">Timeline</a>
+      <a href="#life">How they live</a><a href="#tree">Family tree</a><a href="#charts">Charts</a><a href="#index">Species</a>
+    </nav>
+    <a class="go" href="bench.html">Open the bench →</a>
+  </div>
+</header>
+
+<section id="top" style="position:absolute;top:0" aria-hidden="true"></section>
+<section id="film" aria-label="A descent into a jar of algae">
+  <canvas id="gl" aria-hidden="true"></canvas>
+  <div class="film-ui" id="filmUI">
+    <div class="cap" data-from=".03" data-to=".17"><b>A jar of water</b><p>And one of the oldest living things on Earth.</p></div>
+    <div class="cap" data-from=".19" data-to=".33"><b>Two and a half billion years ago</b><p>This is what made the air you are breathing.</p></div>
+    <div class="cap" data-from=".36" data-to=".47"><b>Over the rim</b><p>Go in.</p></div>
+    <div class="cap" data-from=".52" data-to=".66"><b>Below the surface</b><p>Light does not get far in here.</p></div>
+    <div class="cap" data-from=".68" data-to=".81"><b>Fifty millimetres down</b><p>Nine tenths of it is <em>already gone</em>.</p></div>
+    <div class="cap" data-from=".83" data-to=".93"><b>The bottom</b><p>A culture that looks healthy can be starving in the middle.</p></div>
+    <div class="rail" aria-hidden="true"><i id="railFill"></i></div>
+    <p class="depth" id="depth" aria-hidden="true"><b id="depthN">0</b> mm<br>deep</p>
+    <p class="scrollcue" id="scrollcue">Scroll<i></i></p>
+    <button class="filmskip" id="filmskip" type="button">Skip the dive</button>
+  </div>
+  <div class="landing" id="landing">
+    <div class="wrap">
+      <h1>Kya?<br><em>Know your algae.</em></h1>
+      <p class="intro">A field atlas of <a class="link" href="https://en.wikipedia.org/wiki/Algae" target="_blank" rel="noopener">algae</a>, and a free tool for anyone growing it. Twenty four species, where they sit on the tree, and what each one is actually for.</p>
+      <div class="cta">
+        <a class="btn btn-p" href="bench.html">Build a jar →</a>
+        <a class="btn btn-s" href="#story">Read the story ↓</a>
+      </div>
+      <p class="ticker"><span class="dot" aria-hidden="true"></span><span><strong id="nowname">Arthrospira platensis</strong> is in the jar.</span>
+        <button id="nextSp" type="button">next species →</button></p>
+    </div>
+  </div>
+</section>
+
+<div class="after" id="after">
+
+<style>
+/* story */
+#story{border-top:1px solid var(--line)}
+.storygrid{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:clamp(28px,5vw,78px);align-items:start}
+@media(max-width:900px){.storygrid{grid-template-columns:1fr;gap:30px}}
+.chapters{display:grid;gap:clamp(24px,3vw,38px);counter-reset:ch}
+.chapter{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px;align-items:start}
+.chapter .n{counter-increment:ch;font:500 12px/1 var(--mono);color:var(--algae-ink);padding-top:9px;transition:color .9s}
+.chapter .n::before{content:"0" counter(ch)}
+.chapter p{font-size:clamp(17px,1.9vw,20.5px);line-height:1.6;color:#dde8e4}
+.chapter p strong{font-weight:500;color:var(--ink)}
+.sidecard{position:sticky;top:calc(var(--nav-h) + 22px);background:var(--panel2);border:1px solid var(--line);border-radius:var(--radius);padding:clamp(20px,2.6vw,30px)}
+.sidecard h3{font-size:19px;margin-bottom:14px}
+.sidecard p{font-size:14.5px;color:var(--dim)}
+.sidecard dl{display:grid;grid-template-columns:auto 1fr;gap:9px 16px;margin:18px 0 0;font-size:14px}
+.sidecard dt{color:var(--dim)}.sidecard dd{margin:0;font-family:var(--mono);font-size:13px}
+
+/* why */
+.whygrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:14px;margin-top:clamp(28px,4vw,46px)}
+.why{background:var(--panel2);border:1px solid var(--line);border-radius:var(--radius);padding:clamp(20px,2.4vw,27px);position:relative;overflow:hidden;transition:border-color .25s,transform .25s}
+.why:hover{border-color:#2d403b;transform:translateY(-3px)}
+.why .k{font:500 11px/1 var(--mono);color:var(--algae-ink);transition:color .9s}
+.why h3{margin:14px 0 11px;font-size:clamp(19px,2.1vw,23px)}
+.why p{font-size:14.8px;color:var(--dim)}
+.why .ex{margin-top:15px;padding-top:14px;border-top:1px solid var(--line);font-size:13.5px;color:#a9bab5}
+.why .ex i{font-style:italic;color:var(--ink)}
+.limits{margin-top:clamp(28px,4vw,46px);border:1px solid #3b2a16;background:#140e06;border-radius:var(--radius);padding:clamp(20px,2.6vw,30px)}
+.limits h3{font-size:20px;color:#ffc46b}
+.limits p{margin-top:12px;font-size:15px;color:#d6c4a6;max-width:80ch}
+.limits ul{margin:16px 0 0;padding-left:20px;font-size:14.5px;color:#bda98a;display:grid;gap:7px}
+
+/* timeline */
+.tl-rail{display:flex;gap:8px;overflow-x:auto;padding-bottom:12px;margin-top:clamp(24px,3vw,36px);scrollbar-width:thin}
+.tl-rail button{flex:1 1 180px;min-width:150px;text-align:left;padding:16px 18px;border:1px solid var(--line);border-radius:12px;
+  background:var(--panel2);cursor:pointer;transition:.22s}
+.tl-rail button:hover{border-color:#2d403b}
+.tl-rail button[aria-selected=true]{border-color:var(--algae-ink);background:#0d1d1b}
+.tl-rail .when{display:block;font:500 11px/1.4 var(--mono);color:var(--algae-ink);transition:color .9s}
+.tl-rail .what{display:block;margin-top:9px;font:600 15px/1.25 var(--display);letter-spacing:-.02em}
+.tl-body{margin-top:18px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.9fr);gap:clamp(20px,3vw,44px);
+  background:var(--panel2);border:1px solid var(--line);border-radius:var(--radius);padding:clamp(20px,3vw,34px);align-items:center}
+@media(max-width:880px){.tl-body{grid-template-columns:1fr}}
+.tl-body h3{font-size:clamp(20px,2.4vw,27px)}
+.ba{display:grid;gap:12px;margin-top:20px}
+.ba div{display:grid;grid-template-columns:auto 1fr;gap:14px;font-size:15px;align-items:start}
+.ba b{font:500 10.5px/1.7 var(--mono);letter-spacing:.1em;text-transform:uppercase;padding:2px 9px;border-radius:99px;white-space:nowrap}
+.ba .before b{background:#241616;color:#ff9b9b}
+.ba .after b{background:#0d231d;color:var(--algae-ink);transition:color .9s}
+.ba span{color:#d2dedb}
+.tl-fig{display:grid;place-items:center;min-height:190px}
+.tl-fig svg{width:100%;max-width:330px;height:auto;overflow:visible}
+
+/* life tabs */
+.tabs{display:flex;gap:6px;margin-top:clamp(24px,3vw,34px);flex-wrap:wrap}
+.tabs button{padding:11px 20px;border:1px solid var(--line);border-radius:99px;background:var(--panel2);cursor:pointer;font-size:14.5px;color:var(--dim);transition:.2s}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-selected=true]{background:var(--algae-ink);border-color:var(--algae-ink);color:#04120e;font-weight:600}
+.tabpanel{margin-top:18px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,44px);
+  background:var(--panel2);border:1px solid var(--line);border-radius:var(--radius);padding:clamp(20px,3vw,34px)}
+@media(max-width:880px){.tabpanel{grid-template-columns:1fr}}
+.modes{display:grid;gap:12px}
+.mode{border:1px solid var(--line);border-radius:11px;padding:15px 17px;background:#060f0d}
+.mode h4{font-size:16px;display:flex;align-items:center;gap:10px}
+.mode h4 i{width:9px;height:9px;border-radius:50%;flex:none}
+.mode p{margin-top:7px;font-size:14px;color:var(--dim)}
+.mode .cnt{float:right;font:500 11px/1 var(--mono);color:var(--dim)}
+.flowfig{display:grid;place-items:center}
+.flowfig svg{width:100%;height:auto;overflow:visible}
+
+/* glossary */
+.gl{border-bottom:1px dotted var(--algae-ink);cursor:help;position:relative}
+.gl:hover>span,.gl:focus-visible>span{opacity:1;visibility:visible;transform:translate(-50%,0)}
+.gl>span{position:absolute;left:50%;bottom:calc(100% + 10px);transform:translate(-50%,6px);width:min(80vw,280px);
+  background:#04100d;border:1px solid var(--algae-ink);border-radius:10px;padding:12px 14px;font-size:13.2px;line-height:1.5;
+  color:#d6e5e1;opacity:0;visibility:hidden;transition:.2s;z-index:20;box-shadow:0 14px 40px rgba(0,0,0,.75);border-bottom-style:solid}
+</style>
+
+<section class="band" id="story">
+  <div class="wrap storygrid">
+    <div>
+      <span class="eye">01 · The story</span>
+      <h2 class="lede">The air is their waste product.</h2>
+      <div class="sidecard" style="margin-top:28px">
+        <h3>What is in the jar</h3>
+        <p>Every figure on this page comes from the twenty four species indexed below, kept exactly as supplied. Where a value was not supplied, it says so rather than guessing.</p>
+        <dl>
+          <dt>Species</dt><dd>24</dd>
+          <dt>Lineages</dt><dd>6</dd>
+          <dt>pH range</dt><dd>1.0 to 10.8</dd>
+          <dt>Described species</dt><dd>~50,589</dd>
+        </dl>
+      </div>
+    </div>
+    <div class="chapters">
+      <div class="chapter reveal"><span class="n"></span><p>For the first two billion years there was almost no free oxygen in the air. Iron stayed dissolved in the sea. Then a <span class="gl" tabindex="0">cyanobacterium<span>A single celled organism that splits water to get electrons and releases oxygen as a by-product. Still alive, still doing it. Three of them are in the index below.</span></span> worked out how to split water for its electrons, and threw the oxygen away as rubbish.</p></div>
+      <div class="chapter reveal"><span class="n"></span><p>The rubbish piled up. Dissolved iron rusted out of the oceans and settled in bands you can still read in rock. Most of what was living at the time could not survive the stuff, and died. <strong>The first great extinction was caused by pollution, and algae were the polluter.</strong></p></div>
+      <div class="chapter reveal"><span class="n"></span><p>Later, a larger cell swallowed one of them and did not digest it. The prisoner kept photosynthesising inside its host and never left. That captive is the <span class="gl" tabindex="0">plastid<span>The compartment inside a plant or algal cell where photosynthesis happens. It began as a free living cyanobacterium that was engulfed and kept. It still carries its own DNA.</span></span> in every green leaf you have ever seen. One swallow, and every plant on land traces back through it.</p></div>
+      <div class="chapter reveal"><span class="n"></span><p>It never stopped. Algae in the ocean still make something close to half the oxygen produced each year, and everything that swims is eating them or eating something that did. <strong>We are not starting a new industry here. We are joining one that is two and a half billion years old.</strong></p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band panel" id="why">
+  <div class="wrap">
+    <span class="eye">02 · Why now</span>
+    <h2 class="lede">Why algae, out of everything else.</h2>
+    <p class="sub">Most biological fixes run into the same wall: they need good farmland and clean fresh water, and there is not much of either left to give. Algae go around that wall rather than through it. That is the whole argument, in four parts.</p>
+    <div class="whygrid">
+      <article class="why reveal"><span class="k">01</span><h3>They do not take farmland or drinking water</h3>
+        <p>Scaling soy, corn or timber means clearing habitat or drawing down an aquifer. Algae do not need either.</p>
+        <p class="ex"><i>Dunaliella salina</i> grows in salt pans too briny for anything else. <i>Kappaphycus alvarezii</i> grows on ropes in open coastal sea with no irrigation and no fertiliser at all.</p></article>
+      <article class="why reveal"><span class="k">02</span><h3>The whole cell is the product</h3>
+        <p>A wheat plant spends months building roots, stems and husk you throw away. A single celled alga builds none of that.</p>
+        <p class="ex">Up to <i>62% protein</i> in Spirulina. The harvest cycle is days, not seasons, so you can change the light or cut the nitrogen mid-run and steer what the cells make.</p></article>
+      <article class="why reveal"><span class="k">03</span><h3>Their food is our waste</h3>
+        <p>Flue gas carbon, farm nitrate and municipal phosphate are all disposal costs. Algae treat them as the shopping list.</p>
+        <p class="ex">Across the photosynthetic species here, <i>1.2 to 1.8 g of CO₂</i> goes in per gram of biomass out. <i>Scenedesmus obliquus</i> strips nitrogen and phosphorus out of wastewater while it grows.</p></article>
+      <article class="why reveal"><span class="k">04</span><h3>They already run the ocean</h3>
+        <p>Long before anyone built a reactor, marine algae were the base of the food web and about half the oxygen supply.</p>
+        <p class="ex">They turn over in days, not decades, so their chemistry answers warming and acidification fast. That makes them both an early warning and the original source of every omega-3 a fish contains.</p></article>
+    </div>
+    <div class="limits reveal">
+      <h3>Where the hype stops</h3>
+      <p>Algae earn their place today in high value molecules and in paired waste treatment. Not yet in cheap bulk fuel. Four things decide whether a project survives contact with the real world, and none of them are solved by enthusiasm.</p>
+      <ul>
+        <li>Dewatering. A culture is mostly water, and getting it out costs more energy than the biomass often carries.</li>
+        <li>Contamination. An open pond is an open invitation to wild algae, grazers and dust.</li>
+        <li>Gas transfer. Getting carbon dioxide into the water, and oxygen out, without a large pumping bill.</li>
+        <li>Screening. Wild harvested biomass such as beach <i>Sargassum</i> can carry enough arsenic to fail a food or soil test.</li>
+      </ul>
+      <p style="margin-top:16px">This is why every growth figure on this page carries a <b>Lab</b> or <b>Pilot</b> label. A flask peak and an outdoor annual average are not the same number, and mixing them is how projects get funded and then fail.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="timeline">
+  <div class="wrap">
+    <span class="eye">03 · Timeline</span>
+    <h2 class="lede">Four moments that changed the planet.</h2>
+    <p class="sub">Each stop pairs what the world was like before with what it was like after. Pick one.</p>
+    <div class="tl-rail" role="tablist" id="tlRail" aria-label="Timeline stops"></div>
+    <div class="tl-body"><div id="tlText"></div><div class="tl-fig" id="tlFig"></div></div>
+  </div>
+</section>
+
+<section class="band panel" id="life">
+  <div class="wrap">
+    <span class="eye">04 · How they live</span>
+    <h2 class="lede">Eating, living, and shape.</h2>
+    <p class="sub">Three short answers instead of one long essay. The counts come from the twenty four species in the index.</p>
+    <div class="tabs" role="tablist" id="lifeTabs" aria-label="Life topics"></div>
+    <div class="tabpanel"><div class="modes" id="lifeModes"></div><div class="flowfig" id="lifeFig"></div></div>
+  </div>
+</section>
+
+<style>
+/* tree */
+.treewrap{margin-top:clamp(24px,3vw,36px);background:var(--panel2);border:1px solid var(--line);border-radius:var(--radius);
+  padding:clamp(16px,2.6vw,30px);overflow-x:auto}
+#treeSvg{width:100%;min-width:620px;height:auto;overflow:visible;display:block}
+#treeSvg .limb{fill:none;stroke:#2a3b36;stroke-width:1.6;stroke-linecap:round;
+  stroke-dasharray:var(--len);stroke-dashoffset:var(--len);transition:stroke-dashoffset 1.1s ease-out,stroke .25s}
+#treeSvg.in .limb{stroke-dashoffset:0}
+#treeSvg .node{cursor:pointer}
+#treeSvg .node circle{transition:r .22s,fill-opacity .22s}
+#treeSvg .node:hover circle{r:12;fill-opacity:1}
+#treeSvg .node text{font:500 12.5px var(--font);fill:#c3d2cd;transition:fill .2s}
+#treeSvg .node:hover text,#treeSvg .node.on text{fill:#fff}
+#treeSvg .node .ct{font:500 10.5px var(--mono);fill:#6f827c}
+#treeSvg .evt{font:500 10px var(--mono);fill:#6f827c;letter-spacing:.06em}
+#treeSvg .root text{font:600 13px var(--display);fill:#8d9f99}
+.treeinfo{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:18px;min-height:46px;font-size:14px;color:var(--dim)}
+.treeinfo .chip{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border:1px solid var(--line);border-radius:99px;background:#060f0d;font-size:13px}
+.treeinfo .chip i{width:9px;height:9px;border-radius:50%;flex:none}
+.treeinfo .chip b{font-weight:500;color:var(--ink)}
+
+/* charts */
+.chartbox{background:var(--panel2);border:1px solid var(--line);border-radius:var(--radius);padding:clamp(18px,2.6vw,30px);margin-top:18px}
+.chartbox h3{font-size:clamp(18px,2.1vw,22px)}
+.chartbox .cap2{margin-top:9px;font-size:14px;color:var(--dim);max-width:78ch}
+.phrows{margin-top:22px;display:grid;gap:4px}
+.phrow{display:grid;grid-template-columns:minmax(132px,1.5fr) minmax(0,5fr);gap:14px;align-items:center;font-size:13px;
+  padding:4px 0;border-radius:6px;transition:background .18s}
+.phrow:hover{background:#0d1a18}
+.phrow .nm{font-style:italic;color:#c3d2cd;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.phtrack{position:relative;height:22px;border-radius:5px;background:linear-gradient(90deg,#2a1414 0%,#2a2414 22%,#0f1f1c 45%,#0f1f1c 70%,#14222a 100%)}
+.phbar{position:absolute;top:3px;bottom:3px;border-radius:4px;width:0;transition:width .9s cubic-bezier(.2,.8,.2,1),left .9s cubic-bezier(.2,.8,.2,1)}
+.phbar::after{content:attr(data-v);position:absolute;left:calc(100% + 7px);top:50%;transform:translateY(-50%);
+  font:500 10.5px var(--mono);color:#8d9f99;white-space:nowrap}
+.phaxis{display:grid;grid-template-columns:minmax(132px,1.5fr) minmax(0,5fr);gap:14px;margin-top:10px;font:500 10.5px var(--mono);color:#6f827c}
+.phaxis div{display:flex;justify-content:space-between}
+@media(max-width:620px){.phrow,.phaxis{grid-template-columns:1fr;gap:3px}.phrow .nm{white-space:normal}}
+
+.comprows{margin-top:22px;display:grid;gap:7px}
+.comprow{display:grid;grid-template-columns:minmax(132px,1.4fr) minmax(0,4fr);gap:14px;align-items:center;font-size:13px}
+.compbar{display:flex;height:20px;border-radius:5px;overflow:hidden;background:#0a1412}
+.compbar span{height:100%;width:0;transition:width .9s cubic-bezier(.2,.8,.2,1);position:relative}
+.compbar span:nth-child(1){background:#2fd3b4}.compbar span:nth-child(2){background:#ffa23c}
+.compbar span:nth-child(3){background:#7a8f89}.compbar span:nth-child(4){background:#121d1b}
+.legend{display:flex;flex-wrap:wrap;gap:16px;margin-top:16px;font-size:13px;color:var(--dim)}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:7px;vertical-align:-1px}
+@media(max-width:620px){.comprow{grid-template-columns:1fr;gap:3px}}
+
+.prodgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:18px;margin-top:22px}
+.prodcol h4{font:600 13px/1 var(--display);letter-spacing:.02em;margin-bottom:5px}
+.prodcol .note{font-size:12.5px;color:var(--dim);margin-bottom:14px}
+.prodrow{display:grid;grid-template-columns:minmax(118px,1.3fr) minmax(0,3fr);gap:12px;align-items:center;font-size:12.5px;padding:3px 0}
+.prodtrack{height:16px;background:#0a1412;border-radius:4px;overflow:hidden}
+.prodtrack i{display:block;height:100%;width:0;border-radius:4px;transition:width .9s cubic-bezier(.2,.8,.2,1)}
+.prodrow .v{font:500 11px var(--mono);color:#8d9f99}
+
+/* index */
+.ctrl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:clamp(22px,3vw,34px)}
+.pills{display:flex;flex-wrap:wrap;gap:6px}
+.pills button{padding:9px 16px;border:1px solid var(--line);border-radius:99px;background:var(--panel2);cursor:pointer;font-size:13.5px;color:var(--dim);transition:.2s}
+.pills button:hover{color:var(--ink)}
+.pills button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#04120e;font-weight:600}
+.search{flex:1 1 210px;min-width:170px;display:flex;align-items:center;gap:9px;padding:0 15px;height:40px;
+  border:1px solid var(--line);border-radius:99px;background:var(--panel2)}
+.search input{flex:1;min-width:0;background:none;border:0;color:var(--ink);font:15px var(--font);outline:none}
+.search input::placeholder{color:#5d6e69}
+.viewtog{display:flex;border:1px solid var(--line);border-radius:99px;overflow:hidden;flex:none}
+.viewtog button{padding:9px 15px;cursor:pointer;font-size:13.5px;color:var(--dim);background:var(--panel2);transition:.2s}
+.viewtog button[aria-pressed=true]{background:#121b19;color:var(--ink)}
+.count{font:500 12px var(--mono);color:var(--dim);flex:none}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,268px),1fr));gap:14px;margin-top:20px}
+.card{background:var(--panel2);border:1px solid var(--line);border-radius:var(--radius);padding:19px;cursor:pointer;
+  text-align:left;display:grid;gap:11px;transition:border-color .22s,transform .22s;position:relative;overflow:hidden}
+.card:hover{border-color:#2d403b;transform:translateY(-3px)}
+.card[data-sel=true]{border-color:var(--algae-ink)}
+.card .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.card .glyph{width:46px;height:46px;flex:none}
+.card .glyph svg{width:100%;height:100%;overflow:visible}
+.card h3{font-size:16.5px;font-style:italic;font-family:var(--font);font-weight:500;letter-spacing:0;line-height:1.3}
+.card .com{font-size:12.5px;color:var(--dim);margin-top:3px}
+.card .tags{display:flex;flex-wrap:wrap;gap:5px}
+.card .tag{font:500 10.5px/1 var(--mono);padding:5px 9px;border-radius:99px;background:#09130f;border:1px solid var(--line);color:#9db0aa}
+.card .use{font-size:13px;color:#b4c4bf}
+.card .cb{position:absolute;inset:auto 14px 14px auto;width:20px;height:20px;border:1px solid var(--line);border-radius:5px;
+  display:grid;place-items:center;font-size:12px;color:transparent;background:#060f0d}
+.card[data-sel=true] .cb{background:var(--algae-ink);border-color:var(--algae-ink);color:#04120e}
+
+.tablewrap{margin-top:20px;overflow-x:auto;border:1px solid var(--line);border-radius:var(--radius)}
+table{border-collapse:collapse;width:100%;min-width:740px;font-size:13.5px}
+th,td{text-align:left;padding:12px 15px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font:600 11px/1 var(--font);letter-spacing:.11em;text-transform:uppercase;color:var(--dim);background:#060f0d;position:sticky;top:0;z-index:1;cursor:pointer}
+th:hover{color:var(--ink)}
+tbody tr{cursor:pointer;transition:background .16s}
+tbody tr:hover{background:#0d1a18}
+tbody tr[data-sel=true]{background:#0d1f1c}
+td .sci{font-style:italic}
+td .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:9px;vertical-align:-1px}
+.scale{font:500 10px/1 var(--mono);padding:4px 7px;border-radius:4px;margin-left:8px}
+.scale.Lab{background:#0d2320;color:var(--algae-ink)}
+.scale.Pilot{background:#2a2110;color:#ffc46b}
+.empty{padding:50px 20px;text-align:center;color:var(--dim)}
+
+/* sheet */
+.sheet{position:fixed;inset:0;z-index:60;display:grid;place-items:end center;pointer-events:none}
+.sheet[hidden]{display:none}
+.sheet .scrim{position:absolute;inset:0;background:rgba(0,0,0,.72);opacity:0;transition:opacity .3s;pointer-events:auto}
+.sheet.on .scrim{opacity:1}
+.sheet .panelbox{position:relative;width:min(1180px,100%);max-height:90vh;overflow-y:auto;background:var(--panel);
+  border:1px solid var(--line);border-bottom:0;border-radius:18px 18px 0 0;transform:translateY(100%);transition:transform .34s cubic-bezier(.2,.8,.2,1);pointer-events:auto}
+.sheet.on .panelbox{transform:none}
+.sheethead{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:14px;
+  padding:17px clamp(18px,3vw,30px);background:var(--panel);border-bottom:1px solid var(--line)}
+.sheethead strong{font:600 15px var(--display)}
+.sheetclose{min-height:38px;padding:8px 16px;border:1px solid var(--line);border-radius:99px;cursor:pointer;font-size:13.5px;color:var(--dim);transition:.2s}
+.sheetclose:hover{color:var(--ink);border-color:var(--ink)}
+.sheetbody{padding:clamp(18px,3vw,30px)}
+.cmpgrid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))}
+.spec{background:var(--panel2);border:1px solid var(--line);border-radius:var(--radius);padding:20px}
+.spec .glyph{width:54px;height:54px;margin-bottom:14px}
+.spec .glyph svg{width:100%;height:100%;overflow:visible}
+.spec h3{font:500 18px/1.3 var(--font);font-style:italic;letter-spacing:0}
+.spec .com{font-size:12.5px;color:var(--dim);margin-top:3px}
+.spec dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px;margin:17px 0 0;font-size:13px}
+.spec dt{color:var(--dim);white-space:nowrap}
+.spec dd{margin:0;text-align:right;word-break:break-word}
+.spec dd.na{color:#5d6e69;font-style:italic}
+.spec .notes{margin-top:17px;padding-top:15px;border-top:1px solid var(--line);font-size:13.3px;color:#b4c4bf;line-height:1.55}
+.spec .cc{margin-top:13px;font:500 11.5px/1.6 var(--mono);color:#7d908a;word-break:break-word}
+.spec .prods{display:flex;flex-wrap:wrap;gap:5px;margin-top:14px}
+.spec .prods span{font:500 10.5px/1 var(--mono);padding:5px 9px;border-radius:99px;background:#09130f;border:1px solid var(--line);color:#9db0aa}
+.cmpbar{position:fixed;left:50%;bottom:0;transform:translate(-50%,120%);z-index:55;display:flex;align-items:center;gap:14px;
+  padding:13px 16px 13px 22px;background:#04120f;border:1px solid var(--algae-ink);border-bottom:0;border-radius:14px 14px 0 0;
+  transition:transform .3s cubic-bezier(.2,.8,.2,1);max-width:calc(100vw - 24px)}
+.cmpbar.on{transform:translate(-50%,0)}
+.cmpbar p{font-size:14px;color:var(--dim)}.cmpbar b{color:var(--ink);font-weight:500}
+.cmpbar .x{cursor:pointer;color:var(--dim);font-size:13px;text-decoration:underline;text-underline-offset:3px}
+.cmpbar .x:hover{color:var(--ink)}
+
+footer{border-top:1px solid var(--line);padding-block:clamp(36px,5vw,62px);background:#030807}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:30px}
+.fgrid h4{font:600 11px/1 var(--font);letter-spacing:.17em;text-transform:uppercase;color:var(--dim);margin-bottom:15px}
+.fgrid ul{list-style:none;margin:0;padding:0;display:grid;gap:10px;font-size:14px}
+.fgrid a{color:#c3d2cd;text-decoration:none;transition:color .18s}
+.fgrid a:hover{color:var(--algae-ink)}
+.fnote{margin-top:36px;padding-top:24px;border-top:1px solid var(--line);font-size:13px;color:#6f827c;max-width:84ch;line-height:1.7}
+</style>
+
+<section class="band" id="tree">
+  <div class="wrap">
+    <span class="eye">05 · Family tree</span>
+    <h2 class="lede">Algae is not one group.</h2>
+    <p class="sub">It is a job description, not a clade. Six lineages here picked up photosynthesis along separate routes, and the number of membranes around the plastid still records which route. Click a branch to filter the index below.</p>
+    <div class="treewrap"><svg id="treeSvg" viewBox="0 0 980 450" role="img" aria-label="Family tree of six algal lineages"></svg></div>
+    <div class="treeinfo" id="treeInfo"></div>
+  </div>
+</section>
+
+<section class="band panel" id="charts">
+  <div class="wrap">
+    <span class="eye">06 · Charts</span>
+    <h2 class="lede">Twenty four species, drawn.</h2>
+    <p class="sub">Three views of the same index. Hover any row to see the species name.</p>
+
+    <div class="chartbox reveal" id="phBox">
+      <h3>Working pH range</h3>
+      <p class="cap2">The span each species is kept in. Nearly ten pH units separate the extremes, which is a factor of a billion in hydrogen ion concentration. <i>Galdieria sulphuraria</i> sits in acid near pH 1.5 where almost nothing can contaminate it. <i>Arthrospira platensis</i> sits in soda lake alkali above pH 9, which does the same job from the opposite end.</p>
+      <div class="phrows" id="phRows"></div>
+      <div class="phaxis"><span></span><div><b>pH 0</b><b>2</b><b>4</b><b>6</b><b>8</b><b>10</b><b>12</b></div></div>
+    </div>
+
+    <div class="chartbox reveal" id="compBox">
+      <h3>What the dry weight is made of</h3>
+      <p class="cap2">Protein, lipid and carbohydrate as a share of dry weight. The pattern is clean: microalgae and cyanobacteria carry protein and oil, seaweeds carry structural carbohydrate. That is why one goes into food and feed and the other into agar, alginate and carrageenan.</p>
+      <div class="comprows" id="compRows"></div>
+      <p class="legend"><span><i style="background:#2fd3b4"></i>Protein</span><span><i style="background:#ffa23c"></i>Lipid</span><span><i style="background:#7a8f89"></i>Carbohydrate</span><span><i style="background:#121d1b;border:1px solid #2a3b36"></i>Ash, water, other</span></p>
+    </div>
+
+    <div class="chartbox reveal" id="prodBox">
+      <h3>Growth, kept in its own units</h3>
+      <p class="cap2">These two columns are never put on one axis. A flask figure in grams per litre per day and a field figure in tonnes per hectare per year measure different things, and sliding one into the other is the most common way an algae business plan goes wrong.</p>
+      <div class="prodgrid" id="prodGrid"></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="index">
+  <div class="wrap">
+    <span class="eye">07 · Specimen index</span>
+    <h2 class="lede">Pick a species. Or two, and compare.</h2>
+    <p class="sub">Twenty four curated species with their strain numbers, base medium, composition and what each is actually used for. Tick two or three to open a side by side.</p>
+    <div class="ctrl">
+      <div class="pills" id="habPills" role="group" aria-label="Filter by habitat"></div>
+      <label class="search"><span aria-hidden="true" style="color:#5d6e69">⌕</span>
+        <input id="q" type="search" placeholder="Search name, medium, product…" aria-label="Search species"></label>
+      <div class="viewtog" role="group" aria-label="View"><button id="vGrid" type="button" aria-pressed="true">Grid</button><button id="vTable" type="button" aria-pressed="false">Table</button></div>
+      <span class="count" id="count"></span>
+    </div>
+    <div id="gridView" class="grid"></div>
+    <div id="tableView" class="tablewrap" hidden><table><thead><tr>
+      <th data-k="sci">Species</th><th data-k="lineage">Lineage</th><th data-k="habitat">Habitat</th>
+      <th data-k="medium">Base medium</th><th data-k="prod">Growth</th><th data-k="protein">Protein</th><th data-k="product">Main product</th>
+    </tr></thead><tbody id="tbody"></tbody></table></div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="fgrid">
+      <div><h4>JAR</h4><ul>
+        <li><a href="bench.html">The bench</a></li><li><a href="#index">Specimen index</a></li>
+        <li><a href="#tree">Family tree</a></li><li><a href="#charts">Charts</a></li></ul></div>
+      <div><h4>Look it up</h4><ul>
+        <li><a href="https://www.algaebase.org" target="_blank" rel="noopener">AlgaeBase</a></li>
+        <li><a href="https://utex.org" target="_blank" rel="noopener">UTEX collection</a></li>
+        <li><a href="https://www.ccap.ac.uk" target="_blank" rel="noopener">CCAP collection</a></li>
+        <li><a href="https://sagdb.uni-goettingen.de" target="_blank" rel="noopener">SAG collection</a></li>
+        <li><a href="https://ncma.bigelow.org" target="_blank" rel="noopener">NCMA, the CCMP strains</a></li></ul></div>
+      <div><h4>Background</h4><ul>
+        <li><a href="https://en.wikipedia.org/wiki/Algae" target="_blank" rel="noopener">Algae</a></li>
+        <li><a href="https://en.wikipedia.org/wiki/Great_Oxidation_Event" target="_blank" rel="noopener">The Great Oxidation Event</a></li>
+        <li><a href="https://en.wikipedia.org/wiki/Symbiogenesis" target="_blank" rel="noopener">Endosymbiosis</a></li>
+        <li><a href="https://en.wikipedia.org/wiki/Banded_iron_formation" target="_blank" rel="noopener">Banded iron formations</a></li></ul></div>
+      <div><h4>AOE</h4><ul>
+        <li><a href="https://aliensonearth.in" target="_blank" rel="noopener">aliensonearth.in</a></li>
+        <li><a href="https://aliensonearth.in/bioloop/" target="_blank" rel="noopener">BIOLOOP</a></li></ul></div>
+    </div>
+    <p class="fnote" style="text-align:center"><b style="font-weight:600;color:#c3d2cd"><span style="color:var(--algae-ink)">JAR</span> by AOE</b> · Aliens on Earth (AOE) · AOE Private Limited · Belagavi, Karnataka</p>
+  </div>
+</footer>
+</div>
+
+<div class="cmpbar" id="cmpbar" role="status"><p><b id="cmpn">0</b> selected</p>
+  <a class="btn btn-p" style="min-height:40px;padding:9px 18px;font-size:14px" href="#" id="cmpopen">Compare →</a>
+  <span class="x" id="cmpclear" role="button" tabindex="0">clear</span></div>
+
+<div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-label="Species detail">
+  <div class="scrim" id="scrim"></div>
+  <div class="panelbox"><div class="sheethead"><strong id="sheetTitle">Specimen</strong>
+    <button class="sheetclose" id="sheetClose" type="button">Close ✕</button></div>
+    <div class="sheetbody"><div class="cmpgrid" id="cmpgrid"></div></div></div>
+</div>
+
+<script>
+const SPECIES = [{"slug":"arthrospira-platensis","sci":"Arthrospira platensis","common":"Spirulina","domain":"Prokaryote","lineage":"Cyanobacteria","feeding":"Photoautotrophic","habitat":"Extremophile","habitatDetail":"Alkaline soda lakes","body":"Helical filament","form":"helix","pigments":["Chlorophyll a","Phycocyanin","Allophycocyanin"],"wall":"Peptidoglycan","ph":[9.0,10.8],"medium":"Zarrouk","prod":{"v":20,"u":"t/ha/yr","scale":"Pilot"},"co2":1.8,"comp":{"protein":62,"lipid":7,"carb":18},"products":["Phycocyanin","Whole-cell protein"],"notes":"Forms blue-green floating mats in warm soda lakes. The high alkalinity keeps most competing microbes out, though the culture smells faintly sulfurous when nitrogen runs low.","cc":{"id":"UTEX 3086","eq":["NIES-39","IAM M-135"],"note":"Also tracked under Limnospira platensis, for example CCAP 1440/1."},"cell":"#2fd3b4","deep":"#0c7f74"},{"slug":"nostoc-commune","sci":"Nostoc commune","common":"Star jelly","domain":"Prokaryote","lineage":"Cyanobacteria","feeding":"Photoautotrophic","habitat":"Freshwater","habitatDetail":"Damp soil, limestone flats, shallow pools","body":"Gelatinous colony of beaded filaments","form":"chain","pigments":["Chlorophyll a","Phycocyanin","Phycoerythrin"],"wall":"Peptidoglycan with thick polysaccharide sheath","ph":[6.8,8.2],"medium":"BG-11 nitrogen free","prod":{"v":0.12,"u":"g/L/d","scale":"Lab"},"co2":1.6,"comp":{"protein":24,"lipid":3,"carb":56},"products":["Extracellular polysaccharides","Traditional food"],"notes":"Pulls nitrogen straight out of the air using heterocysts spaced along the chain. Dries to a brittle dark crust and swells into olive sheets within minutes of rain.","cc":{"id":"SAG 1453-3","eq":["UTEX 1621"],"note":"Kept on nitrogen free medium so the heterocysts keep forming."},"cell":"#43c4a8","deep":"#155a50"},{"slug":"synechococcus-elongatus","sci":"Synechococcus elongatus","common":"Rod cyanobacterium","domain":"Prokaryote","lineage":"Cyanobacteria","feeding":"Photoautotrophic","habitat":"Freshwater","habitatDetail":"Rivers, lakes, sunlit surface water","body":"Unicellular rod","form":"rod","pigments":["Chlorophyll a","Phycocyanin"],"wall":"Peptidoglycan","ph":[7.0,8.5],"medium":"BG-11","prod":{"v":0.9,"u":"g/L/d","scale":"Lab"},"co2":1.8,"comp":{"protein":52,"lipid":11,"carb":22},"products":["Model circadian host","Engineered sucrose"],"notes":"Stays evenly suspended with almost no clumping in an aerated flask. The standard organism for studying how a cell keeps time.","cc":{"id":"PCC 7942","eq":["ATCC 33912","FACHB-805","UTEX 2434"],"note":"Widely cited under its old name, Anacystis nidulans R2."},"cell":"#5ad7cf","deep":"#12706e"},{"slug":"galdieria-sulphuraria","sci":"Galdieria sulphuraria","common":"Acid hot spring red alga","domain":"Eukaryote","lineage":"Red","feeding":"Mixotrophic","habitat":"Extremophile","habitatDetail":"Acidic volcanic hot springs","body":"Unicellular sphere","form":"sphere","pigments":["Chlorophyll a","Phycocyanin"],"wall":"Protein rich rigid wall","ph":[1.0,2.5],"medium":"Cyanidium medium","prod":{"v":1.4,"u":"g/L/d","scale":"Lab"},"co2":1.7,"comp":{"protein":48,"lipid":8,"carb":32},"products":["Thermostable phycocyanin","Metal biosorption"],"notes":"Lives near pH 1.5, where almost nothing else survives to contaminate it. Eats dozens of organic carbon sources in the dark and binds dissolved rare earth ions.","cc":{"id":"SAG 107.79","eq":["CCAP 1355/1","UTEX 2919"],"note":"The standard acid and heat tolerant reference line."},"cell":"#ff8f5f","deep":"#8c3310"},{"slug":"chlorella-vulgaris","sci":"Chlorella vulgaris","common":"Common chlorella","domain":"Eukaryote","lineage":"Green","feeding":"Mixotrophic","habitat":"Freshwater","habitatDetail":"Ponds, ditches, nutrient rich lakes","body":"Unicellular sphere","form":"sphere","pigments":["Chlorophyll a","Chlorophyll b","Lutein"],"wall":"Cellulose and hemicellulose","ph":[6.5,7.5],"medium":"BG-11","prod":{"v":1.2,"u":"g/L/d","scale":"Lab"},"co2":1.8,"comp":{"protein":55,"lipid":16,"carb":17},"products":["Protein biomass","Lutein"],"notes":"Makes a bright emerald suspension that smells of cut grass. The wall is tough enough that you need bead milling or high pressure to get at the protein inside.","cc":{"id":"CCAP 211/11B","eq":["SAG 211-11b","UTEX 259","IAM C-207","UTCC 111"],"note":"Type culture, originally isolated by M. W. Beijerinck."},"cell":"#6fd94a","deep":"#2a6f1d"},{"slug":"chlamydomonas-reinhardtii","sci":"Chlamydomonas reinhardtii","common":"Biflagellate green alga","domain":"Eukaryote","lineage":"Green","feeding":"Mixotrophic","habitat":"Freshwater","habitatDetail":"Temperate soils and shallow puddles","body":"Motile unicell with two flagella","form":"ovoid","pigments":["Chlorophyll a","Chlorophyll b","Carotenoids"],"wall":"Hydroxyproline rich glycoproteins","ph":[6.8,7.4],"medium":"TAP","prod":{"v":0.8,"u":"g/L/d","scale":"Lab"},"co2":1.7,"comp":{"protein":48,"lipid":18,"carb":20},"products":["Biohydrogen research","Recombinant proteins"],"notes":"Swims toward moderate light using an orange eyespot. Starve it of sulfur and it starts making hydrogen instead of oxygen.","cc":{"id":"CCAP 11/32C","eq":["137c+ original designation"],"note":"Carries nit1 and nit2 mutations, so it cannot live on nitrate alone."},"cell":"#4fd98a","deep":"#176b3f"},{"slug":"dunaliella-salina","sci":"Dunaliella salina","common":"Salt lake beta carotene alga","domain":"Eukaryote","lineage":"Green","feeding":"Photoautotrophic","habitat":"Extremophile","habitatDetail":"Hypersaline evaporation ponds and salt lakes","body":"Wall-less motile unicell","form":"ovoid","pigments":["Chlorophyll a","Chlorophyll b","Beta-carotene"],"wall":"None, a thin elastic membrane only","ph":[7.5,8.5],"medium":"Modified Johnson","prod":{"v":12,"u":"t/ha/yr","scale":"Pilot"},"co2":1.7,"comp":{"protein":35,"lipid":22,"carb":28},"products":["Beta-carotene","Glycerol"],"notes":"Turns brick orange under hard sun and low nitrogen as carotene droplets fill the cell. With no wall to hold it, a splash of fresh water bursts it.","cc":{"id":"CCAP 19/18","eq":["UTEX LB 200"],"note":"The classic hypersaline beta carotene production strain."},"cell":"#ffa23c","deep":"#b5520a"},{"slug":"haematococcus-pluvialis","sci":"Haematococcus pluvialis","common":"Blood rain alga","domain":"Eukaryote","lineage":"Green","feeding":"Mixotrophic","habitat":"Freshwater","habitatDetail":"Temporary rock pools and birdbaths","body":"Motile green cell shifting to thick-walled red cyst","form":"sphere","pigments":["Chlorophyll a","Chlorophyll b","Astaxanthin"],"wall":"Sporopollenin-like cyst wall","ph":[7.0,7.8],"medium":"OHM","prod":{"v":0.45,"u":"g/L/d","scale":"Lab"},"co2":1.7,"comp":{"protein":28,"lipid":32,"carb":26},"products":["Natural astaxanthin"],"notes":"Starts as a delicate swimming green cell, then seals itself into a deep crimson cyst when the light gets hard or the food runs out. Fungal parasites find it easily in open ponds.","cc":{"id":"SAG 34-1b","eq":["CCAP 34/7","UTEX 2505"],"note":"Newer catalogues list it as Haematococcus lacustris."},"cell":"#ff5f55","deep":"#8f1220"},{"slug":"scenedesmus-obliquus","sci":"Scenedesmus obliquus","common":"Spindle colony green alga","domain":"Eukaryote","lineage":"Green","feeding":"Mixotrophic","habitat":"Freshwater","habitatDetail":"Eutrophic ponds and municipal wastewater","body":"Four to eight cell flat colony","form":"colony","pigments":["Chlorophyll a","Chlorophyll b","Lutein"],"wall":"Cellulose and algaenan","ph":[6.5,8.0],"medium":"BG-11","prod":{"v":18,"u":"t/ha/yr","scale":"Pilot"},"co2":1.8,"comp":{"protein":46,"lipid":22,"carb":20},"products":["Wastewater polishing","Biofuel lipids"],"notes":"Links into neat side by side packets that settle out quickly once the air is switched off. Shrugs off wide swings in ammonia and flue gas carbon dioxide.","cc":{"id":"CCAP 276/3A","eq":["SAG 276-3a","ATCC 30580","UTEX 72","UTCC 8"],"note":"Reclassified by AlgaeBase and CCAP as Tetradesmus obliquus."},"cell":"#9ade4a","deep":"#3f7a18"},{"slug":"ulva-lactuca","sci":"Ulva lactuca","common":"Sea lettuce","domain":"Eukaryote","lineage":"Green","feeding":"Photoautotrophic","habitat":"Marine","habitatDetail":"Intertidal rocks and sheltered estuaries","body":"Two cell thick ruffled sheet","form":"blade","pigments":["Chlorophyll a","Chlorophyll b"],"wall":"Ulvan and cellulose","ph":[7.8,8.4],"medium":"Provasoli enriched seawater","prod":{"v":25,"u":"t/ha/yr","scale":"Pilot"},"co2":1.4,"comp":{"protein":22,"lipid":3,"carb":52},"products":["Ulvan hydrocolloid","Edible sea vegetable"],"notes":"Translucent green ribbons that tumble freely in an aerated tank. Strips nitrate and phosphate out of fish farm water fast.","cc":{"id":"UTEX LB 1423","eq":[],"note":"A seaweed, so usually kept as tumble culture or wild vouchered lines rather than in a flask."},"cell":"#7ce06a","deep":"#2f7a2a"},{"slug":"porphyridium-cruentum","sci":"Porphyridium cruentum","common":"Red microalga","domain":"Eukaryote","lineage":"Red","feeding":"Photoautotrophic","habitat":"Marine","habitatDetail":"Damp coastal walls and saline flats","body":"Unicellular sphere in mucilage","form":"mucilage","pigments":["Chlorophyll a","Phycoerythrin","Phycocyanin"],"wall":"Sulfated galactan mucilage","ph":[7.2,8.2],"medium":"Artificial seawater","prod":{"v":0.7,"u":"g/L/d","scale":"Lab"},"co2":1.6,"comp":{"protein":34,"lipid":12,"carb":42},"products":["B-phycoerythrin","Sulfated polysaccharides"],"notes":"Turns the medium burgundy and noticeably thick as the cells shed slippery capsules. That thickness slows gas transfer late in a batch.","cc":{"id":"CCAP 1380/1A","eq":["UTEX 161","SAG 1380-1a"],"note":"CCAP lists it under the current name, Porphyridium purpureum."},"cell":"#ff5f9e","deep":"#861f4b"},{"slug":"gracilaria-verrucosa","sci":"Gracilaria verrucosa","common":"Agar weed","domain":"Eukaryote","lineage":"Red","feeding":"Photoautotrophic","habitat":"Marine","habitatDetail":"Sandy lagoons and brackish estuaries","body":"Branched cylindrical thallus","form":"branch","pigments":["Chlorophyll a","Phycoerythrin","Phycocyanin"],"wall":"Agar and cellulose","ph":[7.8,8.4],"medium":"Enriched seawater","prod":{"v":16,"u":"t/ha/yr","scale":"Pilot"},"co2":1.3,"comp":{"protein":16,"lipid":2,"carb":60},"products":["Food grade agar","Biochar"],"notes":"Grows back readily from cuttings tied to lagoon lines. Handles seasonal drops in salinity better than most reef red seaweeds.","cc":{"id":"Voucher only, regional clonal line","eq":[],"note":"Kept as vegetative fragments and checked by COX1 barcoding. Often traded alongside Gracilaria gracilis."},"cell":"#e4708f","deep":"#7d1f3c"},{"slug":"kappaphycus-alvarezii","sci":"Kappaphycus alvarezii","common":"Elkhorn sea moss","domain":"Eukaryote","lineage":"Red","feeding":"Photoautotrophic","habitat":"Marine","habitatDetail":"Clear tropical reef flats","body":"Thick fleshy branched thallus","form":"branch","pigments":["Chlorophyll a","Phycoerythrin"],"wall":"Kappa carrageenan and cellulose","ph":[8.0,8.4],"medium":"Open coastal seawater","prod":{"v":24,"u":"t/ha/yr","scale":"Pilot"},"co2":1.2,"comp":{"protein":8,"lipid":1,"carb":65},"products":["Kappa carrageenan","Foliar biostimulant"],"notes":"Comes in olive brown, pale green and pink forms. A long heat spike or a flood of fresh water turns the tips white and brittle.","cc":{"id":"Voucher only, regional nursery cultivar","eq":[],"note":"Grown clonally on coastal lines rather than held in a culture collection."},"cell":"#f090a8","deep":"#8e3650"},{"slug":"pyropia-yezoensis","sci":"Pyropia yezoensis","common":"Susabi nori","domain":"Eukaryote","lineage":"Red","feeding":"Photoautotrophic","habitat":"Marine","habitatDetail":"Cool temperate intertidal zones","body":"Single cell layer blade","form":"blade","pigments":["Chlorophyll a","Phycoerythrin","Phycocyanin"],"wall":"Porphyran and xylan","ph":[7.9,8.3],"medium":"Provasoli enriched seawater","prod":{"v":10,"u":"t/ha/yr","scale":"Pilot"},"co2":1.4,"comp":{"protein":36,"lipid":2,"carb":44},"products":["Nori sheets","Porphyran"],"notes":"Alternates between a microscopic phase that bores into shells and the purple brown blades you eat. Letting the nets dry in the air keeps green weed off them.","cc":{"id":"TU-1 conchocelis seed stock","eq":[],"note":"Held long term in its microscopic shell boring phase."},"cell":"#c0609c","deep":"#5d1f4d"},{"slug":"saccharina-japonica","sci":"Saccharina japonica","common":"Kombu kelp","domain":"Eukaryote","lineage":"Brown","feeding":"Photoautotrophic","habitat":"Marine","habitatDetail":"Cold temperate rocky coasts","body":"Holdfast, stipe and long leathery blade","form":"blade","pigments":["Chlorophyll a","Chlorophyll c","Fucoxanthin"],"wall":"Alginate, fucoidan and cellulose","ph":[7.9,8.3],"medium":"Enriched cold seawater","prod":{"v":28,"u":"t/ha/yr","scale":"Pilot"},"co2":1.3,"comp":{"protein":10,"lipid":2,"carb":58},"products":["Alginate","Fucoidan","Edible kelp"],"notes":"Grows from a zone right where the stalk meets the blade, so the oldest tissue is at the tip. Loads up on iodine and mannitol as the water cools.","cc":{"id":"Voucher only, gametophyte seed stock","eq":[],"note":"Kept in kelp banks as clonal male and female filaments."},"cell":"#d8973c","deep":"#6b4512"},{"slug":"macrocystis-pyrifera","sci":"Macrocystis pyrifera","common":"Giant kelp","domain":"Eukaryote","lineage":"Brown","feeding":"Photoautotrophic","habitat":"Marine","habitatDetail":"Upwelling temperate rocky reefs","body":"Canopy frond buoyed by gas bladders","form":"frond","pigments":["Chlorophyll a","Chlorophyll c","Fucoxanthin"],"wall":"Alginate and cellulose","ph":[7.9,8.3],"medium":"Upwelled seawater","prod":{"v":35,"u":"t/ha/yr","scale":"Pilot"},"co2":1.3,"comp":{"protein":11,"lipid":2,"carb":54},"products":["Alginate","Animal feed additive"],"notes":"Floats its canopy to the surface on small gas bladders at the base of each blade. A marine heatwave cuts off the deep nitrate it lives on and the forest thins fast.","cc":{"id":"Voucher only, gametophyte seed stock","eq":[],"note":"Held as gametophyte filaments under red light in marine germplasm banks."},"cell":"#c9a24a","deep":"#5e4612"},{"slug":"sargassum-natans","sci":"Sargassum natans","common":"Pelagic sargassum","domain":"Eukaryote","lineage":"Brown","feeding":"Photoautotrophic","habitat":"Marine","habitatDetail":"Open tropical and subtropical surface water","body":"Free floating branched frond with berry floats","form":"frond","pigments":["Chlorophyll a","Chlorophyll c","Fucoxanthin"],"wall":"Alginate and fucoidan","ph":[8.0,8.4],"medium":"Open ocean seawater","prod":{"v":14,"u":"t/ha/yr","scale":"Pilot"},"co2":1.2,"comp":{"protein":9,"lipid":2,"carb":50},"products":["Biochar","Alginate extracts"],"notes":"Lives its whole life adrift and never attaches to rock. Beach landings often carry enough arsenic that it has to be screened before it goes near food or soil.","cc":{"id":"Voucher only, pelagic wild drift","eq":[],"note":"The drifting forms are tracked through herbarium sheets and DNA vouchers."},"cell":"#e0b45e","deep":"#73561c"},{"slug":"undaria-pinnatifida","sci":"Undaria pinnatifida","common":"Wakame","domain":"Eukaryote","lineage":"Brown","feeding":"Photoautotrophic","habitat":"Marine","habitatDetail":"Temperate wave washed rocks and harbour lines","body":"Lobed blade with ruffled base","form":"blade","pigments":["Chlorophyll a","Chlorophyll c","Fucoxanthin"],"wall":"Alginate and fucoidan","ph":[7.8,8.3],"medium":"Enriched seawater","prod":{"v":18,"u":"t/ha/yr","scale":"Pilot"},"co2":1.3,"comp":{"protein":15,"lipid":3,"carb":51},"products":["Fucoxanthin","Edible wakame"],"notes":"Takes over ropes, buoys and hulls wherever it is introduced. Goes soft within hours of harvest unless it is blanched and salted or dried.","cc":{"id":"Voucher only, gametophyte seed stock","eq":[],"note":"Grown as filaments seeded onto twine before going out to sea."},"cell":"#cf8f4e","deep":"#664019"},{"slug":"phaeodactylum-tricornutum","sci":"Phaeodactylum tricornutum","common":"Pennate model diatom","domain":"Eukaryote","lineage":"Diatoms","feeding":"Mixotrophic","habitat":"Marine","habitatDetail":"Brackish rock pools and coastal water","body":"Spindle, three armed or oval unicell","form":"spindle","pigments":["Chlorophyll a","Chlorophyll c","Fucoxanthin"],"wall":"Lightly silicified organic wall","ph":[7.8,8.4],"medium":"f/2","prod":{"v":0.95,"u":"g/L/d","scale":"Lab"},"co2":1.8,"comp":{"protein":38,"lipid":26,"carb":18},"products":["EPA omega-3 lipid","Fucoxanthin"],"notes":"The odd diatom that keeps growing when silica runs short. Switches between spindle, oval and three armed shapes depending on what it is sitting on.","cc":{"id":"CCAP 1055/1","eq":["CCMP632"],"note":"The Pt1 8.6 clone used for the sequenced genome."},"cell":"#e0a44a","deep":"#774712"},{"slug":"thalassiosira-pseudonana","sci":"Thalassiosira pseudonana","common":"Centric model diatom","domain":"Eukaryote","lineage":"Diatoms","feeding":"Photoautotrophic","habitat":"Marine","habitatDetail":"Coastal estuaries and shelf waters","body":"Pillbox unicell with chitin threads","form":"drum","pigments":["Chlorophyll a","Chlorophyll c","Fucoxanthin"],"wall":"Nanoporous silica shell","ph":[7.9,8.3],"medium":"f/2 with silicate","prod":{"v":0.6,"u":"g/L/d","scale":"Lab"},"co2":1.7,"comp":{"protein":34,"lipid":22,"carb":20},"products":["Biosilica shells","Aquaculture feed"],"notes":"Needs steady silicate dosing or cell division stalls halfway through. The glass shells sink the moment you stop stirring.","cc":{"id":"CCMP1335","eq":["CCAP 1085/12"],"note":"The first diatom to have its whole genome assembled."},"cell":"#e8c05a","deep":"#7d5e14"},{"slug":"chaetoceros-muelleri","sci":"Chaetoceros muelleri","common":"Bristled hatchery diatom","domain":"Eukaryote","lineage":"Diatoms","feeding":"Photoautotrophic","habitat":"Marine","habitatDetail":"Warm saline lagoons and coastal ponds","body":"Rectangular unicell with four long spines","form":"spiky","pigments":["Chlorophyll a","Chlorophyll c","Fucoxanthin"],"wall":"Silica shell with hollow bristles","ph":[7.8,8.5],"medium":"f/2 with silicate","prod":{"v":0.85,"u":"g/L/d","scale":"Lab"},"co2":1.8,"comp":{"protein":36,"lipid":28,"carb":16},"products":["Shrimp and bivalve larval feed","Omega-3 lipids"],"notes":"The golden brown workhorse of tropical hatcheries. The fine bristles keep it floating in gentle air but snap in a fast pump.","cc":{"id":"CCMP1316","eq":["CHAET10"],"note":"The standard warm water hatchery reference strain."},"cell":"#d9b46a","deep":"#6f5318"},{"slug":"crypthecodinium-cohnii","sci":"Crypthecodinium cohnii","common":"Non photosynthetic DHA dinoflagellate","domain":"Eukaryote","lineage":"Dinoflagellates","feeding":"Heterotrophic","habitat":"Marine","habitatDetail":"Decaying coastal seaweed mats","body":"Armoured swimming unicell with two grooves","form":"dino","pigments":["Carotenoids, no chlorophyll"],"wall":"Cellulose plates","ph":[6.5,7.5],"medium":"Glucose and yeast seawater broth","prod":{"v":3.5,"u":"g/L/d","scale":"Pilot"},"co2":0.0,"comp":{"protein":20,"lipid":42,"carb":24},"products":["DHA omega-3 oil"],"notes":"Grows in dark steel fermenters on glucose or acetate instead of light. It breathes carbon dioxide out rather than taking it in, and smells of briny esters.","cc":{"id":"ATCC 30556","eq":[],"note":"Strain To, kept axenic on ATCC Medium 460."},"cell":"#b08cd9","deep":"#4a2d77"},{"slug":"symbiodinium-microadriaticum","sci":"Symbiodinium microadriaticum","common":"Coral zooxanthella","domain":"Eukaryote","lineage":"Dinoflagellates","feeding":"Mixotrophic","habitat":"Marine","habitatDetail":"Inside jellyfish and reef building coral tissue","body":"Round symbiont with a swimming stage","form":"sphere","pigments":["Chlorophyll a","Chlorophyll c2","Peridinin"],"wall":"Cellulose amphiesma","ph":[7.9,8.3],"medium":"f/2","prod":{"v":0.18,"u":"g/L/d","scale":"Lab"},"co2":1.5,"comp":{"protein":32,"lipid":24,"carb":30},"products":["Coral bleaching research","Peridinin"],"notes":"Hands fixed sugar to its animal host and takes ammonium and shelter in return. A few degrees above the summer norm and the host throws it out.","cc":{"id":"CCMP2467","eq":["MAC-CassKB8, related clade A"],"note":"The reference isolate for coral symbiosis genomics."},"cell":"#c48cff","deep":"#5a2d8c"},{"slug":"amphidinium-carterae","sci":"Amphidinium carterae","common":"Benthic sand dinoflagellate","domain":"Eukaryote","lineage":"Dinoflagellates","feeding":"Photoautotrophic","habitat":"Marine","habitatDetail":"Intertidal sand grains and sheltered mudflats","body":"Flattened motile unicell with a small cap","form":"ovoid","pigments":["Chlorophyll a","Chlorophyll c2","Peridinin"],"wall":"Thin unarmoured amphiesma","ph":[7.8,8.3],"medium":"f/2","prod":{"v":0.25,"u":"g/L/d","scale":"Lab"},"co2":1.5,"comp":{"protein":30,"lipid":25,"carb":28},"products":["Amphidinolide polyketides","Peridinin"],"notes":"Sticks to flask walls in amber films and burrows down into sand at low tide. Hard bubbling tears it apart, so it wants calm rocking or a wide shallow tray.","cc":{"id":"CCMP1314","eq":["CCAP 1102/1"],"note":"The standard benthic isolate for peridinin and polyketide work."},"cell":"#d2a3ff","deep":"#5f357f"}];
+window.__SP__ = SPECIES;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---------- living glyphs: one per body form ---------- */
+const GLYPH={
+ helix:(c,d)=>`<path d="M8 4 C22 9 2 15 16 20 C30 25 10 31 24 36 C32 39 34 41 34 42" fill="none" stroke="${c}" stroke-width="4.2" stroke-linecap="round"/>`,
+ chain:(c,d)=>[0,1,2,3,4].map(i=>`<circle cx="${8+i*6.5}" cy="${24+Math.sin(i*1.1)*7}" r="4.6" fill="${c}" opacity="${.62+i*.08}"/>`).join('')+`<ellipse cx="21" cy="24" rx="19" ry="13" fill="${d}" opacity=".28"/>`,
+ rod:(c,d)=>`<rect x="6" y="17" width="31" height="11" rx="5.5" fill="${c}"/><rect x="6" y="17" width="31" height="4" rx="2" fill="#fff" opacity=".2"/>`,
+ sphere:(c,d)=>`<circle cx="22" cy="22" r="14" fill="${c}"/><circle cx="17" cy="17" r="4.4" fill="#fff" opacity=".3"/><circle cx="22" cy="22" r="14" fill="none" stroke="${d}" stroke-width="2"/>`,
+ mucilage:(c,d)=>`<circle cx="22" cy="22" r="18" fill="${d}" opacity=".3"/><circle cx="22" cy="22" r="11" fill="${c}"/><circle cx="18" cy="18" r="3.4" fill="#fff" opacity=".3"/>`,
+ ovoid:(c,d)=>`<ellipse cx="21" cy="22" rx="11" ry="14" fill="${c}"/><circle cx="17" cy="16" r="3.4" fill="#fff" opacity=".32"/><path d="M21 8 C25 2 31 1 34 3" fill="none" stroke="${c}" stroke-width="2.2" stroke-linecap="round"/><path d="M21 8 C17 2 11 1 8 3" fill="none" stroke="${c}" stroke-width="2.2" stroke-linecap="round"/>`,
+ colony:(c,d)=>[0,1,2,3].map(i=>`<ellipse cx="${10+i*8}" cy="22" rx="4.4" ry="12" fill="${c}" opacity="${.72+i*.07}"/>`).join(''),
+ spindle:(c,d)=>`<path d="M22 4 C30 14 30 30 22 40 C14 30 14 14 22 4Z" fill="${c}"/><path d="M22 4 C26 14 26 30 22 40" fill="none" stroke="#fff" stroke-width="1.4" opacity=".25"/>`,
+ drum:(c,d)=>`<rect x="8" y="14" width="28" height="17" rx="4" fill="${c}"/><line x1="8" y1="22.5" x2="36" y2="22.5" stroke="${d}" stroke-width="2"/>`+[0,1,2,3,4].map(i=>`<circle cx="${12+i*5.2}" cy="18" r="1.3" fill="${d}" opacity=".8"/>`).join(''),
+ spiky:(c,d)=>`<rect x="13" y="15" width="18" height="15" rx="2.5" fill="${c}"/>`+[[13,15,2,2],[31,15,42,2],[13,30,2,42],[31,30,42,42]].map(([x,y,x2,y2])=>`<line x1="${x}" y1="${y}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="1.8" stroke-linecap="round"/>`).join(''),
+ dino:(c,d)=>`<ellipse cx="22" cy="22" rx="12" ry="15" fill="${c}"/><path d="M10 22 h24" stroke="${d}" stroke-width="2.6"/><path d="M22 22 c6 3 6 9 2 13" fill="none" stroke="${d}" stroke-width="2" stroke-linecap="round"/><circle cx="18" cy="15" r="3" fill="#fff" opacity=".28"/>`,
+ blade:(c,d)=>`<path d="M22 42 C8 32 6 16 14 3 C20 12 24 12 30 3 C38 16 36 32 22 42Z" fill="${c}"/><path d="M22 40 V6" stroke="${d}" stroke-width="1.8"/>`,
+ branch:(c,d)=>`<path d="M22 42 V24 M22 24 C16 20 12 14 11 6 M22 24 C28 20 32 14 33 6 M22 32 C18 29 15 25 14 19 M22 32 C26 29 29 25 30 19" fill="none" stroke="${c}" stroke-width="3" stroke-linecap="round"/>`,
+ frond:(c,d)=>`<path d="M22 42 V6" stroke="${c}" stroke-width="2.6" stroke-linecap="round"/>`+[0,1,2,3].map(i=>{const y=12+i*8;return`<path d="M22 ${y} C14 ${y-4} 9 ${y-1} 7 ${y+3}" fill="none" stroke="${c}" stroke-width="2.2" stroke-linecap="round"/><path d="M22 ${y+3} C30 ${y-1} 35 ${y+2} 37 ${y+6}" fill="none" stroke="${c}" stroke-width="2.2" stroke-linecap="round"/><circle cx="7" cy="${y+3}" r="2.4" fill="${d}"/>`}).join('')
+};
+const MOTION={helix:'gSway',chain:'gWave',rod:'gDrift',sphere:'gPulse',mucilage:'gPulse',ovoid:'gSwim',
+  colony:'gWave',spindle:'gSway',drum:'gSpin',spiky:'gPulse',dino:'gSwim',blade:'gSway',branch:'gSway',frond:'gWave'};
+function glyph(s,size){const f=GLYPH[s.form]||GLYPH.sphere;
+  return `<svg viewBox="0 0 44 44" aria-hidden="true"><g class="gm" style="animation-name:${MOTION[s.form]||'gPulse'};animation-duration:${(5.5+(s.sci.length%5)*.8).toFixed(1)}s">${f(s.cell,s.deep)}</g></svg>`}
+
+/* ---------- lineage colours, from the species themselves ---------- */
+const LIN=['Cyanobacteria','Green','Red','Brown','Diatoms','Dinoflagellates'];
+const LINC={};LIN.forEach(l=>{const m=SPECIES.filter(s=>s.lineage===l);LINC[l]=m[0].cell});
+const linCount=l=>SPECIES.filter(s=>s.lineage===l).length;
+
+
+/* ---------- timeline ---------- */
+const TL=[
+ {when:'2.4 billion years ago',what:'Oxygen arrives',h:'Cyanobacteria poison the planet',
+  before:'Almost no free oxygen in the air. Iron stayed dissolved in the oceans, and the sky had no ozone to stop ultraviolet light reaching the ground.',
+  after:'Oxygenic photosynthesis spreads. Dissolved iron rusts out and settles as banded iron formations you can still cut out of rock. Ozone starts to build. Much of what was living at the time cannot cope with oxygen and dies.',
+  fig:'ox'},
+ {when:'About 1.6 billion years ago',what:'The first plastid',h:'One cell swallows another and keeps it',
+  before:'Photosynthesis existed only inside bacteria. Everything else had to eat.',
+  after:'A host cell engulfs a cyanobacterium and does not digest it. The captive stays, still photosynthesising, and becomes the plastid. The green and red lineages split from here, and land plants come out of the green one.',
+  fig:'p1'},
+ {when:'About 1.0 to 0.5 billion years ago',what:'It happens again',h:'A cell swallows a whole red alga',
+  before:'Plastids had two membranes, the signature of a single capture.',
+  after:'This time the meal is not a bacterium but an entire red alga that already had a plastid. The extra membranes left behind are still countable today. Diatoms and brown kelps come from this route, and they now move a large share of the ocean carbon.',
+  fig:'p2'},
+ {when:'1600s, then 1950s to now',what:'Rope to reactor',h:'From the tide to the tap',
+  before:'Coastal rope and net farming, such as the early nori nets in Edo era Japan, took whatever the tide and the season gave.',
+  after:'Closed photobioreactors give up the ocean\u2019s free area and buy control instead: light, pH, carbon dioxide dosing and a clean culture. The trade is cost for certainty, and which side wins depends entirely on what you are making.',
+  fig:'rig'}
+];
+const TLFIG={
+ ox:`<svg viewBox="0 0 300 180"><defs><linearGradient id="oxg" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#3a1d12"/><stop offset=".5" stop-color="#1a2a2a"/><stop offset="1" stop-color="#0f3a44"/></linearGradient></defs>
+  <rect x="20" y="20" width="260" height="140" rx="8" fill="url(#oxg)"/>
+  ${[...Array(9)].map((_,i)=>`<rect x="20" y="${132-i*11}" width="260" height="5" fill="#8a5a2a" opacity="${.85-i*.08}"/>`).join('')}
+  ${[...Array(14)].map((_,i)=>`<circle cx="${34+i*18}" cy="${46+(i%4)*9}" r="3.4" fill="#2fd3b4" opacity=".85"><animate attributeName="cy" values="${46+(i%4)*9};${28+(i%4)*9};${46+(i%4)*9}" dur="${3+i%4}s" repeatCount="indefinite"/></circle>`).join('')}
+  <text x="150" y="172" text-anchor="middle" font-size="10" font-family="ui-monospace,monospace" fill="#6f827c">O₂ up, iron down</text></svg>`,
+ p1:`<svg viewBox="0 0 300 180">
+  <circle cx="100" cy="90" r="52" fill="none" stroke="#2a3b36" stroke-width="2" stroke-dasharray="5 5"/>
+  <circle cx="210" cy="90" r="52" fill="#0d1f1c" stroke="#2fd3b4" stroke-width="2"/>
+  <circle cx="210" cy="90" r="20" fill="#2fd3b4"><animate attributeName="r" values="20;22;20" dur="4s" repeatCount="indefinite"/></circle>
+  <circle cx="210" cy="90" r="26" fill="none" stroke="#2fd3b4" stroke-width="1.4" opacity=".6"/>
+  <circle cx="100" cy="90" r="17" fill="#2fd3b4" opacity=".55"/>
+  <path d="M152 90 h34" stroke="#6f827c" stroke-width="2" marker-end="url(#ar)"/>
+  <defs><marker id="ar" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7Z" fill="#6f827c"/></marker></defs>
+  <text x="100" y="162" text-anchor="middle" font-size="10" font-family="ui-monospace,monospace" fill="#6f827c">engulfed</text>
+  <text x="210" y="162" text-anchor="middle" font-size="10" font-family="ui-monospace,monospace" fill="#6f827c">2 membranes</text></svg>`,
+ p2:`<svg viewBox="0 0 300 180">
+  <circle cx="150" cy="90" r="66" fill="#0d1a1f" stroke="#e0a44a" stroke-width="2"/>
+  <circle cx="150" cy="90" r="46" fill="none" stroke="#e0a44a" stroke-width="1.4" opacity=".7"/>
+  <circle cx="150" cy="90" r="34" fill="#1a1016" stroke="#ff5f9e" stroke-width="1.6"/>
+  <circle cx="150" cy="90" r="20" fill="none" stroke="#ff5f9e" stroke-width="1.3" opacity=".7"/>
+  <circle cx="150" cy="90" r="11" fill="#ff5f9e"><animate attributeName="opacity" values=".85;1;.85" dur="3.4s" repeatCount="indefinite"/></circle>
+  <text x="150" y="168" text-anchor="middle" font-size="10" font-family="ui-monospace,monospace" fill="#6f827c">4 membranes, a cell inside a cell</text></svg>`,
+ rig:`<svg viewBox="0 0 300 180">
+  <path d="M26 142 h110" stroke="#2a3b36" stroke-width="2"/>
+  ${[0,1,2,3].map(i=>`<path d="M${40+i*22} 142 V${96-i%2*10}" stroke="#4a5f58" stroke-width="1.6"/><path d="M${40+i*22} ${96-i%2*10} c-7 10 -4 24 0 30 c4 -6 7 -20 0 -30" fill="#6fd94a" opacity=".8"><animateTransform attributeName="transform" type="rotate" values="-4 ${40+i*22} ${96-i%2*10};4 ${40+i*22} ${96-i%2*10};-4 ${40+i*22} ${96-i%2*10}" dur="${3+i*.4}s" repeatCount="indefinite"/></path>`).join('')}
+  ${[0,1,2].map(i=>`<rect x="${178+i*30}" y="44" width="18" height="98" rx="9" fill="#0d1f1c" stroke="#2fd3b4" stroke-width="1.6"/>
+  <rect x="${181+i*30}" y="${58+i*5}" width="12" height="${80-i*5}" rx="6" fill="#2fd3b4" opacity=".5"/>
+  <circle cx="${187+i*30}" cy="130" r="2.6" fill="#eafff8"><animate attributeName="cy" values="134;52;134" dur="${2.6+i*.5}s" repeatCount="indefinite"/></circle>`).join('')}
+  <text x="81" y="168" text-anchor="middle" font-size="10" font-family="ui-monospace,monospace" fill="#6f827c">rope, 1600s</text>
+  <text x="217" y="168" text-anchor="middle" font-size="10" font-family="ui-monospace,monospace" fill="#6f827c">reactor, now</text></svg>`
+};
+function tl(i){
+  [...$('tlRail').children].forEach((b,j)=>b.setAttribute('aria-selected',j===i));
+  const t=TL[i];
+  $('tlText').innerHTML=`<h3>${esc(t.h)}</h3><div class="ba">
+    <div class="before"><b>Before</b><span>${esc(t.before)}</span></div>
+    <div class="after"><b>After</b><span>${esc(t.after)}</span></div></div>`;
+  $('tlFig').innerHTML=TLFIG[t.fig];
+}
+$('tlRail').innerHTML=TL.map((t,i)=>`<button type="button" role="tab" aria-selected="${i===0}"><span class="when">${esc(t.when)}</span><span class="what">${esc(t.what)}</span></button>`).join('');
+[...$('tlRail').children].forEach((b,i)=>b.addEventListener('click',()=>tl(i)));
+tl(0);
+
+/* ---------- how they live ---------- */
+const by=(k,v)=>SPECIES.filter(s=>s[k]===v).length;
+const LIFE=[
+ {t:'How they eat',rows:[
+   ['Photoautotrophic','#2fd3b4','Light in, carbon dioxide in, sugar out. The default, and the one that takes carbon out of the air.',by('feeding','Photoautotrophic')],
+   ['Mixotrophic','#ffa23c','Does both, and switches depending on what is cheaper. Grows in the dark on sugar if you feed it.',by('feeding','Mixotrophic')],
+   ['Heterotrophic','#b08cd9','Gave up on light entirely. Lives on glucose in a dark steel tank and breathes carbon dioxide out, not in.',by('feeding','Heterotrophic')]],
+  fig:'eat'},
+ {t:'Where they live',rows:[
+   ['Marine','#4aa8d9','Coastal rock, reef flats, open ocean and estuaries. Salt water, no irrigation needed.',by('habitat','Marine')],
+   ['Freshwater','#6fd94a','Ponds, ditches, rivers, damp soil and the puddle on your roof after rain.',by('habitat','Freshwater')],
+   ['Extremophile','#ff8f5f','Acid springs, soda lakes and salt pans. Conditions so hostile that contamination stops being a problem.',by('habitat','Extremophile')]],
+  fig:'live'},
+ {t:'Body and shape',rows:[
+   ['Single cells','#2fd3b4','A sphere, rod, spindle or swimming cell. No roots, no stem, no husk, so nearly the whole dry weight is usable.',SPECIES.filter(s=>['sphere','rod','ovoid','spindle','drum','spiky','dino','mucilage'].includes(s.form)).length],
+   ['Filaments and colonies','#9ade4a','Cells joined in a chain, a helix or a flat packet. Settles out faster, which makes harvest cheaper.',SPECIES.filter(s=>['helix','chain','colony'].includes(s.form)).length],
+   ['Seaweeds','#d8973c','Blades, fronds and branched thalli, metres long. Grown on ropes in the sea rather than in a vessel.',SPECIES.filter(s=>['blade','branch','frond'].includes(s.form)).length]],
+  fig:'form'}
+];
+const LIFEFIG={
+ eat:`<svg viewBox="0 0 320 210"><defs><marker id="a2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8Z" fill="#4a5f58"/></marker></defs>
+  <circle cx="160" cy="105" r="40" fill="#0d1f1c" stroke="#2fd3b4" stroke-width="2"/>
+  <circle cx="160" cy="105" r="22" fill="#2fd3b4" opacity=".8"><animate attributeName="r" values="22;25;22" dur="4s" repeatCount="indefinite"/></circle>
+  <text x="160" y="110" text-anchor="middle" font-size="11" font-family="ui-monospace,monospace" fill="#04120e">cell</text>
+  <g font-size="11" font-family="ui-monospace,monospace" fill="#8d9f99">
+  <text x="14" y="52">light</text><path d="M14 60 C60 66 86 80 116 94" fill="none" stroke="#ffd36b" stroke-width="1.8" marker-end="url(#a2)"/>
+  <text x="14" y="112">CO₂</text><path d="M46 108 h70" stroke="#4a5f58" stroke-width="1.8" marker-end="url(#a2)"/>
+  <text x="14" y="172">sugar</text><path d="M58 166 C84 156 96 140 118 122" fill="none" stroke="#b08cd9" stroke-width="1.8" stroke-dasharray="4 4" marker-end="url(#a2)"/>
+  <text x="252" y="58">O₂</text><path d="M200 92 C224 80 234 72 248 66" fill="none" stroke="#2fd3b4" stroke-width="1.8" marker-end="url(#a2)"/>
+  <text x="244" y="152">biomass</text><path d="M200 118 C222 128 230 134 244 142" fill="none" stroke="#6fd94a" stroke-width="1.8" marker-end="url(#a2)"/></g>
+  <text x="160" y="198" text-anchor="middle" font-size="9.5" font-family="ui-monospace,monospace" fill="#6f827c">dashed: only the mixotrophs and heterotrophs</text></svg>`,
+ live:`<svg viewBox="0 0 320 210"><defs><linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b4a5e"/><stop offset="1" stop-color="#07222e"/></linearGradient></defs>
+  <rect x="12" y="104" width="94" height="94" rx="7" fill="url(#sea)" stroke="#2a3b36"/>
+  <rect x="113" y="104" width="94" height="94" rx="7" fill="#102a16" stroke="#2a3b36"/>
+  <rect x="214" y="104" width="94" height="94" rx="7" fill="#2a1a10" stroke="#2a3b36"/>
+  ${[['#4aa8d9',59],['#6fd94a',160],['#ff8f5f',261]].map(([c,x])=>[0,1,2,3,4,5].map(i=>`<circle cx="${x-30+((i*17)%60)}" cy="${124+((i*23)%58)}" r="3.6" fill="${c}" opacity=".85"><animate attributeName="cy" values="${124+((i*23)%58)};${118+((i*23)%58)};${124+((i*23)%58)}" dur="${3+i%3}s" repeatCount="indefinite"/></circle>`).join('')).join('')}
+  <g font-size="10" font-family="ui-monospace,monospace" fill="#8d9f99" text-anchor="middle">
+  <text x="59" y="96">Marine</text><text x="160" y="96">Freshwater</text><text x="261" y="96">Extreme</text>
+  <text x="59" y="60" font-size="18" fill="#4aa8d9">${by('habitat','Marine')}</text>
+  <text x="160" y="60" font-size="18" fill="#6fd94a">${by('habitat','Freshwater')}</text>
+  <text x="261" y="60" font-size="18" fill="#ff8f5f">${by('habitat','Extremophile')}</text>
+  <text x="160" y="34" fill="#6f827c">of 24 species in the index</text></g></svg>`,
+ form:`<svg viewBox="0 0 320 210">
+  <g transform="translate(16,56) scale(1.5)">${GLYPH.sphere('#2fd3b4','#0c7f74')}</g>
+  <g transform="translate(116,56) scale(1.5)">${GLYPH.chain('#9ade4a','#3f7a18')}</g>
+  <g transform="translate(222,56) scale(1.5)">${GLYPH.blade('#d8973c','#6b4512')}</g>
+  <g font-size="10" font-family="ui-monospace,monospace" fill="#8d9f99" text-anchor="middle">
+  <text x="49" y="158">micrometres</text><text x="149" y="158">micro to milli</text><text x="255" y="158">up to tens of metres</text>
+  <text x="160" y="190" fill="#6f827c">the same chemistry, across nine orders of magnitude in size</text></g></svg>`
+};
+function life(i){
+  [...$('lifeTabs').children].forEach((b,j)=>b.setAttribute('aria-selected',j===i));
+  $('lifeModes').innerHTML=LIFE[i].rows.map(([t,c,d,n])=>
+    `<div class="mode"><h4><i style="background:${c}"></i>${esc(t)}<span class="cnt">${n} of 24</span></h4><p>${esc(d)}</p></div>`).join('');
+  $('lifeFig').innerHTML=LIFEFIG[LIFE[i].fig];
+}
+$('lifeTabs').innerHTML=LIFE.map((l,i)=>`<button type="button" role="tab" aria-selected="${i===0}">${esc(l.t)}</button>`).join('');
+[...$('lifeTabs').children].forEach((b,i)=>b.addEventListener('click',()=>life(i)));
+life(0);
+
+
+/* ---------- family tree ---------- */
+const TREE={
+  root:{x:40,y:225,label:'A cell that could not photosynthesise'},
+  events:[{x:200,y:225,t:'oxygenic photosynthesis'},{x:400,y:225,t:'first capture'},{x:620,y:296,t:'second capture'}],
+  leaves:[
+    {l:'Cyanobacteria',x:880,y:62,via:[[200,225],[300,160],[620,62]],note:'No plastid. They are the thing that got captured.',pig:'Chlorophyll a, phycocyanin',wall:'Peptidoglycan',mem:'none'},
+    {l:'Green',x:880,y:140,via:[[400,225],[500,186],[620,140]],note:'Land plants branch off this lineage.',pig:'Chlorophyll a and b',wall:'Cellulose',mem:'2'},
+    {l:'Red',x:880,y:218,via:[[400,225],[500,222],[620,218]],note:'Carries the pigments that let it work in deep, dim water.',pig:'Chlorophyll a, phycoerythrin',wall:'Agar, carrageenan, galactan',mem:'2'},
+    {l:'Brown',x:880,y:300,via:[[620,296],[720,298],[800,300]],note:'The kelps. Everything here is a seaweed.',pig:'Chlorophyll a and c, fucoxanthin',wall:'Alginate and fucoidan',mem:'4'},
+    {l:'Diatoms',x:880,y:372,via:[[620,296],[720,334],[800,372]],note:'Build a glass shell out of dissolved silica.',pig:'Chlorophyll a and c, fucoxanthin',wall:'Silica frustule',mem:'4'},
+    {l:'Dinoflagellates',x:880,y:420,via:[[620,296],[720,370],[800,420]],note:'Swimmers. Some are coral symbionts, one gave up light altogether.',pig:'Chlorophyll a and c2, peridinin',wall:'Cellulose plates',mem:'3 or more'}
+  ]};
+function curve(pts){return pts.reduce((d,p,i)=>i?d+` S ${p[0]-46} ${p[1]} ${p[0]} ${p[1]}`:`M ${p[0]} ${p[1]}`,'')}
+(function buildTree(){
+  const g=[];
+  g.push(`<g class="root"><circle cx="${TREE.root.x}" cy="${TREE.root.y}" r="6" fill="#4a5f58"/><text x="${TREE.root.x}" y="${TREE.root.y-18}" font-size="11">${esc(TREE.root.label)}</text></g>`);
+  TREE.leaves.forEach(L=>{
+    const pts=[[TREE.root.x,TREE.root.y],...L.via,[L.x-150,L.y]];
+    g.push(`<path class="limb" data-lin="${L.l}" d="${curve(pts)}" stroke="${LINC[L.l]}" opacity=".55"/>`);
+  });
+  TREE.events.forEach(e=>g.push(`<g><circle cx="${e.x}" cy="${e.y}" r="4" fill="#2fd3b4"/><text class="evt" x="${e.x}" y="${e.y-14}" text-anchor="middle">${esc(e.t)}</text></g>`));
+  TREE.leaves.forEach(L=>{
+    g.push(`<g class="node" data-lin="${L.l}" tabindex="0" role="button" aria-label="${esc(L.l)} lineage, ${linCount(L.l)} species">
+      <circle cx="${L.x-150}" cy="${L.y}" r="9" fill="${LINC[L.l]}" fill-opacity=".8"/>
+      <text x="${L.x-132}" y="${L.y-1}">${esc(L.l)}</text>
+      <text class="ct" x="${L.x-132}" y="${L.y+15}">${linCount(L.l)} species · ${L.mem==='none'?'no plastid':L.mem+' membranes'}</text></g>`);
+  });
+  const svg=$('treeSvg');svg.innerHTML=g.join('');
+  svg.querySelectorAll('.limb').forEach(p=>{const len=p.getTotalLength();p.style.setProperty('--len',len)});
+  svg.querySelectorAll('.node').forEach(n=>{
+    const lin=n.dataset.lin;
+    const act=()=>{setHab('All');setLin(lin);$('index').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})};
+    n.addEventListener('click',act);
+    n.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();act()}});
+    n.addEventListener('mouseenter',()=>showLin(lin));
+    n.addEventListener('focus',()=>showLin(lin));
+  });
+  showLin(null);
+})();
+function showLin(lin){
+  const box=$('treeInfo');
+  if(!lin){box.innerHTML=`<span>Hover a branch for its pigments and wall. Click it to filter the index.</span>`;return}
+  const L=TREE.leaves.find(x=>x.l===lin);
+  box.innerHTML=`<span class="chip"><i style="background:${LINC[lin]}"></i><b>${esc(lin)}</b></span>
+    <span class="chip">Pigments <b>${esc(L.pig)}</b></span>
+    <span class="chip">Wall <b>${esc(L.wall)}</b></span>
+    <span class="chip">${esc(L.note)}</span>`;
+}
+
+/* ---------- charts ---------- */
+const PH=[...SPECIES].sort((a,b)=>a.ph[0]-b.ph[0]);
+$('phRows').innerHTML=PH.map(s=>`<div class="phrow" title="${esc(s.sci)}"><span class="nm">${esc(s.sci)}</span>
+  <div class="phtrack"><div class="phbar" data-lo="${s.ph[0]}" data-hi="${s.ph[1]}" data-v="${s.ph[0].toFixed(1)}–${s.ph[1].toFixed(1)}"
+    style="background:linear-gradient(90deg,${s.deep},${s.cell})"></div></div></div>`).join('');
+const COMP=[...SPECIES].sort((a,b)=>b.comp.protein-a.comp.protein);
+$('compRows').innerHTML=COMP.map(s=>{const c=s.comp,o=Math.max(0,100-c.protein-c.lipid-c.carb);
+  return `<div class="comprow" title="${esc(s.sci)}"><span class="nm" style="font-style:italic;color:#c3d2cd;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(s.sci)}</span>
+  <div class="compbar"><span data-w="${c.protein}" title="protein ${c.protein}%"></span><span data-w="${c.lipid}" title="lipid ${c.lipid}%"></span><span data-w="${c.carb}" title="carbohydrate ${c.carb}%"></span><span data-w="${o}" title="other ${o}%"></span></div></div>`}).join('');
+function prodCol(unit,title,note){
+  const rows=SPECIES.filter(s=>s.prod.u===unit).sort((a,b)=>b.prod.v-a.prod.v);
+  const max=Math.max(...rows.map(r=>r.prod.v));
+  return `<div class="prodcol"><h4>${esc(title)}</h4><p class="note">${esc(note)}</p>${rows.map(s=>
+    `<div class="prodrow" title="${esc(s.sci)}"><span class="nm" style="font-style:italic;color:#c3d2cd;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(s.sci)}</span>
+     <div><div class="prodtrack"><i data-w="${(s.prod.v/max*100).toFixed(1)}" style="background:${s.cell}"></i></div></div></div>
+     <div class="prodrow" style="padding:0 0 5px"><span></span><span class="v">${s.prod.v} ${esc(unit)} <span class="scale ${s.prod.scale}">${s.prod.scale}</span></span></div>`).join('')}</div>`;
+}
+$('prodGrid').innerHTML=prodCol('g/L/d','Suspension, per litre per day','Vessels and flasks. Thirteen species, mostly single cells.')
+  +prodCol('t/ha/yr','Area, per hectare per year','Ponds and sea lines. Eleven species, mostly seaweeds.');
+
+
+/* ---------- specimen index ---------- */
+let hab='All',lin=null,sort={k:'sci',dir:1},view='grid',sel=[];
+const HABS=['All','Freshwater','Marine','Extremophile'];
+$('habPills').innerHTML=HABS.map(h=>`<button type="button" aria-pressed="${h==='All'}">${h}</button>`).join('');
+[...$('habPills').children].forEach(b=>b.addEventListener('click',()=>{setHab(b.textContent);lin=null;draw()}));
+function setHab(h){hab=h;[...$('habPills').children].forEach(b=>b.setAttribute('aria-pressed',b.textContent===h))}
+function setLin(l){lin=l;draw()}
+function rows(){
+  const q=$('q').value.trim().toLowerCase();
+  let r=SPECIES.filter(s=>(hab==='All'||s.habitat===hab)&&(!lin||s.lineage===lin));
+  if(q)r=r.filter(s=>[s.sci,s.common,s.lineage,s.medium,s.habitatDetail,s.body,s.cc.id,...s.products,...s.pigments].join(' ').toLowerCase().includes(q));
+  const k=sort.k,d=sort.dir;
+  const val=s=>k==='prod'?s.prod.v:k==='protein'?s.comp.protein:k==='product'?s.products[0]:s[k];
+  return r.sort((a,b)=>{const x=val(a),y=val(b);return (typeof x==='number'?x-y:String(x).localeCompare(String(y)))*d});
+}
+function draw(){
+  const r=rows();
+  $('count').textContent=`${r.length} of ${SPECIES.length}`+(lin?` · ${lin}`:'');
+  $('gridView').hidden=view!=='grid';$('tableView').hidden=view!=='table';
+  if(!r.length){const m='<p class="empty">Nothing matches. Clear the search or pick another habitat.</p>';
+    $('gridView').innerHTML=m;$('tbody').innerHTML=`<tr><td colspan="7">${m}</td></tr>`;return}
+  $('gridView').innerHTML=r.map(s=>`<button class="card" type="button" data-slug="${s.slug}" data-sel="${sel.includes(s.slug)}">
+    <div class="top"><div><h3>${esc(s.sci)}</h3><p class="com">${esc(s.common)}</p></div><div class="glyph">${glyph(s)}</div></div>
+    <div class="tags"><span class="tag" style="color:${s.cell};border-color:${s.deep}">${esc(s.lineage)}</span>
+      <span class="tag">${esc(s.habitat)}</span><span class="tag">${esc(s.medium)}</span></div>
+    <p class="use">${esc(s.products.join(' · '))}</p><span class="cb" aria-hidden="true">✓</span></button>`).join('');
+  $('tbody').innerHTML=r.map(s=>`<tr data-slug="${s.slug}" data-sel="${sel.includes(s.slug)}" tabindex="0">
+    <td><span class="dot" style="background:${s.cell}"></span><span class="sci">${esc(s.sci)}</span></td>
+    <td>${esc(s.lineage)}</td><td>${esc(s.habitat)}</td><td>${esc(s.medium)}</td>
+    <td>${s.prod.v} ${esc(s.prod.u)}<span class="scale ${s.prod.scale}">${s.prod.scale}</span></td>
+    <td>${s.comp.protein}%</td><td>${esc(s.products[0])}</td></tr>`).join('');
+  const pick=el=>{const s=el.dataset.slug;toggle(s)};
+  $('gridView').querySelectorAll('.card').forEach(c=>c.addEventListener('click',()=>pick(c)));
+  $('tbody').querySelectorAll('tr[data-slug]').forEach(t=>{t.addEventListener('click',()=>pick(t));
+    t.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();pick(t)}})});
+}
+function toggle(slug){
+  if(sel.includes(slug))sel=sel.filter(x=>x!==slug);
+  else if(sel.length>=3){openSheet([slug]);return}
+  else sel.push(slug);
+  draw();bar();
+}
+function bar(){$('cmpn').textContent=sel.length;$('cmpbar').classList.toggle('on',sel.length>0)}
+$('cmpclear').addEventListener('click',()=>{sel=[];draw();bar()});
+$('cmpclear').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();sel=[];draw();bar()}});
+$('cmpopen').addEventListener('click',e=>{e.preventDefault();if(sel.length)openSheet(sel)});
+$('q').addEventListener('input',draw);
+$('vGrid').addEventListener('click',()=>{view='grid';$('vGrid').setAttribute('aria-pressed','true');$('vTable').setAttribute('aria-pressed','false');draw()});
+$('vTable').addEventListener('click',()=>{view='table';$('vTable').setAttribute('aria-pressed','true');$('vGrid').setAttribute('aria-pressed','false');draw()});
+document.querySelectorAll('th[data-k]').forEach(th=>th.addEventListener('click',()=>{
+  const k=th.dataset.k;sort.dir=sort.k===k?-sort.dir:1;sort.k=k;draw()}));
+
+/* ---------- specimen sheet ---------- */
+function specCard(s){
+  return `<div class="spec"><div class="glyph">${glyph(s)}</div>
+    <h3>${esc(s.sci)}</h3><p class="com">${esc(s.common)} · ${esc(s.lineage)}</p>
+    <dl>
+      <dt>Strain</dt><dd style="font-family:var(--mono);font-size:12px">${esc(s.cc.id)}</dd>
+      <dt>Base medium</dt><dd>${esc(s.medium)}</dd>
+      <dt>pH</dt><dd>${s.ph[0].toFixed(1)} to ${s.ph[1].toFixed(1)}</dd>
+      <dt>Temperature</dt><dd class="na">not supplied</dd>
+      <dt>Salinity</dt><dd class="na">not supplied</dd>
+      <dt>Growth</dt><dd>${s.prod.v} ${esc(s.prod.u)}<br><span class="scale ${s.prod.scale}">${s.prod.scale}</span></dd>
+      <dt>CO₂ uptake</dt><dd>${s.co2>0?s.co2+' g per g':'none, it respires'}</dd>
+      <dt>Protein</dt><dd>${s.comp.protein}%</dd>
+      <dt>Lipid</dt><dd>${s.comp.lipid}%</dd>
+      <dt>Carbohydrate</dt><dd>${s.comp.carb}%</dd>
+      <dt>Feeding</dt><dd>${esc(s.feeding)}</dd>
+      <dt>Habitat</dt><dd>${esc(s.habitatDetail)}</dd>
+      <dt>Body</dt><dd>${esc(s.body)}</dd>
+      <dt>Wall</dt><dd>${esc(s.wall)}</dd>
+      <dt>Pigments</dt><dd>${esc(s.pigments.join(', '))}</dd>
+    </dl>
+    <div class="prods">${s.products.map(p=>`<span>${esc(p)}</span>`).join('')}</div>
+    <p class="notes">${esc(s.notes)}</p>
+    <p class="cc">${esc(s.cc.note)}${s.cc.eq.length?'<br>Also: '+esc(s.cc.eq.join(', ')):''}</p></div>`;
+}
+let lastFocus=null;
+function openSheet(slugs){
+  const list=slugs.map(x=>SPECIES.find(s=>s.slug===x)).filter(Boolean);
+  if(!list.length)return;
+  lastFocus=document.activeElement;
+  $('sheetTitle').textContent=list.length>1?`${list.length} species, side by side`:list[0].sci;
+  $('cmpgrid').innerHTML=list.map(specCard).join('');
+  $('sheet').hidden=false;requestAnimationFrame(()=>$('sheet').classList.add('on'));
+  $('sheetClose').focus();
+}
+function closeSheet(){$('sheet').classList.remove('on');
+  setTimeout(()=>{$('sheet').hidden=true;if(lastFocus)lastFocus.focus()},320)}
+$('sheetClose').addEventListener('click',closeSheet);
+$('scrim').addEventListener('click',closeSheet);
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sheet').hidden)closeSheet()});
+draw();bar();
+
+/* ---------- reveal, chart fill, scroll spy ---------- */
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;
+  e.target.classList.add('in');io.unobserve(e.target);
+  if(e.target.id==='phBox')e.target.querySelectorAll('.phbar').forEach(b=>{
+    const lo=+b.dataset.lo,hi=+b.dataset.hi;b.style.left=(lo/12*100)+'%';b.style.width=((hi-lo)/12*100)+'%'});
+  if(e.target.id==='compBox')e.target.querySelectorAll('.compbar span').forEach(s=>s.style.width=s.dataset.w+'%');
+  if(e.target.id==='prodBox')e.target.querySelectorAll('.prodtrack i').forEach(s=>s.style.width=s.dataset.w+'%');
+}),{threshold:.14,rootMargin:'0px 0px -6% 0px'});
+document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+['phBox','compBox','prodBox'].forEach(id=>io.observe($(id)));
+new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){$('treeSvg').classList.add('in')}}),{threshold:.2}).observe($('treeSvg'));
+
+const navLinks=[...document.querySelectorAll('#menu a')];
+const spy=new IntersectionObserver(es=>{es.forEach(e=>{if(!e.isIntersecting)return;
+  navLinks.forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+e.target.id))})},
+  {rootMargin:`-${parseInt(getComputedStyle(document.documentElement).getPropertyValue('--nav-h'))+10}px 0px -65% 0px`});
+navLinks.forEach(a=>{const t=document.querySelector(a.getAttribute('href'));if(t)spy.observe(t)});
+</script>
+
+<style>
+.gm{transform-origin:50% 50%}
+@keyframes gSway{0%,100%{transform:rotate(-5deg) translateY(0)}50%{transform:rotate(5deg) translateY(-1.5px)}}
+@keyframes gWave{0%,100%{transform:translateX(-1.6px) scaleY(1)}50%{transform:translateX(1.6px) scaleY(1.06)}}
+@keyframes gDrift{0%,100%{transform:translate(-2px,1px) rotate(-3deg)}50%{transform:translate(2px,-1px) rotate(3deg)}}
+@keyframes gPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+@keyframes gSwim{0%,100%{transform:translateY(1.5px) rotate(-6deg)}50%{transform:translateY(-1.5px) rotate(6deg)}}
+@keyframes gSpin{0%,100%{transform:rotate(-8deg) scaleX(1)}50%{transform:rotate(8deg) scaleX(.94)}}
+.gm{animation-timing-function:ease-in-out;animation-iteration-count:infinite}
+@media (prefers-reduced-motion:reduce){.gm{animation:none!important}}
+.glfail{position:absolute;inset:0;display:grid;place-items:center;padding:var(--pad);text-align:center;color:var(--dim)}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
+import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+
+const $=id=>document.getElementById(id);
+const SP=window.__SP__;
+const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const mobile=innerWidth<760;
+let cur=0;
+
+/* ---- jar geometry, in units where the body radius is 1 ---- */
+const JAR={base:0.00,bodyTop:1.52,shoulderTop:2.02,neckTop:2.26,lipTop:2.40,bodyR:1.00,neckR:0.62,lipR:0.72};
+const WATER={bot:0.06,top:1.66};
+const canvas=$('gl');
+let renderer;
+try{renderer=new THREE.WebGLRenderer({canvas,antialias:!mobile,alpha:false,powerPreference:'high-performance'})}
+catch(e){renderer=null}
+if(!renderer||!renderer.getContext()){
+  $('film').style.height='100vh';
+  canvas.insertAdjacentHTML('afterend','<div class="glfail"><p>Your browser could not start 3D graphics, so the dive is off. Everything below still works.</p></div>');
+  $('landing').classList.add('on');$('filmskip').hidden=true;$('scrollcue').style.opacity=0;
+}else{
+renderer.setPixelRatio(Math.min(devicePixelRatio,mobile?1.5:2));
+renderer.setSize(innerWidth,innerHeight,false);
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.05;
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x000000);
+scene.fog=new THREE.FogExp2(0x021008,0.0);
+const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,0.01,160);
+
+/* studio environment so the glass has something to refract */
+const pmrem=new THREE.PMREMGenerator(renderer);pmrem.compileEquirectangularShader();
+const envScene=new THREE.Scene();
+{
+  const g=new THREE.SphereGeometry(28,24,16);
+  const m=new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:{},
+    vertexShader:`varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`varying vec3 vP;void main(){float h=normalize(vP).y*.5+.5;
+      vec3 c=mix(vec3(.012,.03,.028),vec3(.10,.17,.16),pow(h,1.5));gl_FragColor=vec4(c,1.);}`});
+  envScene.add(new THREE.Mesh(g,m));
+  const panel=(x,y,z,w,h,i)=>{const p=new THREE.Mesh(new THREE.PlaneGeometry(w,h),
+    new THREE.MeshBasicMaterial({color:0xffffff}));p.material.color.multiplyScalar(i);
+    p.position.set(x,y,z);p.lookAt(0,1.2,0);envScene.add(p)};
+  panel(0,9,-3,13,8,2.1); panel(-8,2.6,4,7,8,0.9); panel(8,2.2,3,6,8,0.7);
+}
+const envRT=pmrem.fromScene(envScene,0.04);
+scene.environment=envRT.texture;
+scene.environmentIntensity=0.55;
+
+/* backdrop so the room is not a void */
+{
+  const m=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,uniforms:{},
+    vertexShader:`varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`varying vec3 vP;void main(){vec3 n=normalize(vP);
+      float h=n.y*.5+.5; float r=length(n.xz);
+      vec3 c=mix(vec3(.004,.012,.011),vec3(.035,.062,.058),pow(h,2.2));
+      c+=vec3(.03,.055,.05)*pow(max(0.,1.-r),3.)*max(0.,n.y);
+      gl_FragColor=vec4(c,1.);}`});
+  scene.add(new THREE.Mesh(new THREE.SphereGeometry(70,32,20),m));
+}
+/* soft wall behind the jar, and the bench it stands on */
+const glowPanel=new THREE.Mesh(new THREE.PlaneGeometry(90,64),
+  new THREE.MeshBasicMaterial({color:0x091619,transparent:true,opacity:.95}));
+glowPanel.position.set(0,6,-26);scene.add(glowPanel);
+const bench=new THREE.Mesh(new THREE.CircleGeometry(60,80),
+  new THREE.MeshStandardMaterial({color:0x05100e,roughness:.95,metalness:0}));
+bench.rotation.x=-Math.PI/2;bench.position.y=-0.001;scene.add(bench);
+
+/* ---- the jar: a real squat storage jar, lathed ---- */
+const J=JAR;
+const prof=[
+  [0.001,J.base],[0.42,J.base],[0.70,0.004],[0.86,0.030],[0.95,0.080],[0.995,0.170],[J.bodyR,0.26],
+  [J.bodyR,J.bodyTop],
+  [0.995,1.62],[0.965,1.72],[0.905,1.83],[0.820,1.92],[0.730,1.98],[0.665,J.shoulderTop],
+  [J.neckR,2.08],[J.neckR,J.neckTop],
+  [0.655,2.28],[0.700,2.30],[0.700,2.33],[0.660,2.345],[J.neckR,2.355],
+  [J.lipR,2.372],[J.lipR,J.lipTop]
+].map(([x,y])=>new THREE.Vector2(x,y));
+/* Glass without transmission. Real transmission needs a full extra render of the
+   scene every frame, and once the camera is inside the neck it samples the lit
+   interior and washes the whole frame out. A clearcoat shell gives the same
+   highlights and edges, renders predictably, and costs a fraction as much. */
+const glassMat=new THREE.MeshPhysicalMaterial({
+  color:0xd8f2ec,roughness:0.05,metalness:0,transparent:true,opacity:0.15,
+  side:THREE.DoubleSide,clearcoat:1,clearcoatRoughness:0.04,
+  envMapIntensity:0.60,specularIntensity:1,depthWrite:false});
+const jar=new THREE.Mesh(new THREE.LatheGeometry(prof,112),glassMat);
+jar.renderOrder=3;scene.add(jar);
+/* a glass bottom disc so the jar reads as solid from above */
+const jarBase=new THREE.Mesh(new THREE.CircleGeometry(0.98,64),glassMat);
+jarBase.rotation.x=-Math.PI/2;jarBase.position.y=J.base+0.004;scene.add(jarBase);
+
+/* ---- the culture ---- */
+const waterMat=new THREE.MeshPhysicalMaterial({
+  color:0x0a564f,roughness:0.30,metalness:0,
+  transparent:true,opacity:0.50,side:THREE.DoubleSide,envMapIntensity:.18,depthWrite:false});
+const wh=WATER.top-WATER.bot;
+const water=new THREE.Mesh(new THREE.CylinderGeometry(0.955,0.955,wh,72,1,true),waterMat);
+water.position.y=WATER.bot+wh/2;water.renderOrder=1;scene.add(water);
+/* the top of the culture. a dense suspension is effectively opaque, so this is a
+   plain lit surface rather than a transmissive one, which would sample the whole
+   scene behind it and blow out as soon as the camera comes over the rim. */
+const surface=new THREE.Mesh(new THREE.CircleGeometry(0.955,72),
+  new THREE.MeshBasicMaterial({color:0x0a4340,side:THREE.DoubleSide}));
+surface.rotation.x=-Math.PI/2;surface.position.y=WATER.top;surface.renderOrder=2;scene.add(surface);
+const waterBase=new THREE.Mesh(new THREE.CircleGeometry(0.955,72),waterMat);
+waterBase.rotation.x=-Math.PI/2;waterBase.position.y=WATER.bot;scene.add(waterBase);
+
+/* light cone from above */
+const shaft=new THREE.Mesh(new THREE.CylinderGeometry(0.30,1.45,7.0,48,1,true),
+  new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+    side:THREE.DoubleSide,uniforms:{uA:{value:0.15},uC:{value:new THREE.Color(0xfff0d2)}},
+    vertexShader:`varying float vY;varying vec3 vN;void main(){vY=uv.y;vN=normalize(normalMatrix*normal);
+      gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`uniform float uA;uniform vec3 uC;varying float vY;varying vec3 vN;
+      void main(){float f=pow(vY,1.5);float e=pow(1.-abs(dot(vN,vec3(0.,0.,1.))),.7);
+      gl_FragColor=vec4(uC,uA*f*e);}`}));
+shaft.position.y=J.lipTop+3.1;shaft.renderOrder=0;scene.add(shaft);
+
+/* ---- cells: one instanced mesh per body form, kept inside the water ---- */
+const COUNT=reduce?0:(mobile?620:1500);
+const geoms={
+  helix:new THREE.TorusKnotGeometry(0.52,0.14,34,6,2,3),
+  chain:new THREE.CapsuleGeometry(0.26,0.95,3,7),
+  rod:new THREE.CapsuleGeometry(0.22,0.72,3,7),
+  sphere:new THREE.IcosahedronGeometry(0.44,1),
+  mucilage:new THREE.IcosahedronGeometry(0.50,1),
+  ovoid:new THREE.SphereGeometry(0.40,10,8),
+  colony:new THREE.CapsuleGeometry(0.21,1.10,3,7),
+  spindle:new THREE.ConeGeometry(0.30,1.25,7),
+  drum:new THREE.CylinderGeometry(0.42,0.42,0.40,12),
+  spiky:new THREE.BoxGeometry(0.46,0.46,0.30),
+  dino:new THREE.SphereGeometry(0.42,10,8),
+  blade:new THREE.PlaneGeometry(0.34,1.20),
+  branch:new THREE.ConeGeometry(0.24,1.00,5),
+  frond:new THREE.PlaneGeometry(0.30,1.35)
+};
+Object.values(geoms).forEach(g=>g.scale(1,0.92,1));
+let cells=null;
+const dummy=new THREE.Object3D(),seeds=[];
+function rebuildCells(){
+  if(cells){scene.remove(cells);cells.geometry=null;cells.material.dispose();cells=null}
+  if(!COUNT)return;
+  const s=SP[cur];
+  const g=geoms[s.form]||geoms.sphere;
+  const mat=new THREE.MeshStandardMaterial({color:new THREE.Color(s.cell),
+    emissive:new THREE.Color(s.deep),emissiveIntensity:.22,roughness:.52,metalness:.02,
+    transparent:true,opacity:.95,side:THREE.DoubleSide});
+  cells=new THREE.InstancedMesh(g,mat,COUNT);
+  cells.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  cells.frustumCulled=false;cells.renderOrder=2;scene.add(cells);
+  seeds.length=0;
+  /* size in jar units: a real cell is invisible, so this is a readable stand-in */
+  const base=0.0150+(s.form==='blade'||s.form==='frond'||s.form==='branch'?0.013:0);
+  for(let i=0;i<COUNT;i++){
+    const sc=base*(0.65+Math.random()*0.8);
+    /* margin keeps every instance inside the glass and under the surface */
+    const marg=sc*1.4;
+    const rMax=Math.max(0.05,0.93-marg);
+    const r=Math.sqrt(Math.random())*rMax;
+    seeds.push({a:Math.random()*Math.PI*2,r,
+      y:WATER.bot+marg+Math.random()*Math.max(0.02,wh-marg*2),
+      sc,sp:0.09+Math.random()*0.3,ph:Math.random()*Math.PI*2,
+      rx:Math.random()*Math.PI*2,ry:Math.random()*Math.PI*2,rz:Math.random()*Math.PI*2,
+      drift:(Math.random()-.5)*0.04});
+  }
+}
+function placeCells(t,depth){
+  if(!cells)return;
+  for(let i=0;i<COUNT;i++){
+    const s=seeds[i];
+    const a=s.a+t*s.sp*0.12;
+    const marg=s.sc*1.4;
+    const rMax=Math.max(0.05,0.93-marg);
+    const r=Math.min(rMax,s.r+Math.sin(t*0.35+s.ph)*0.012);
+    const y=Math.min(WATER.top-marg,Math.max(WATER.bot+marg,
+      s.y+Math.sin(t*0.5+s.ph)*0.016+s.drift*Math.sin(t*0.2+s.ph)));
+    dummy.position.set(Math.cos(a)*r,y,Math.sin(a)*r);
+    dummy.rotation.set(s.rx+t*s.sp*0.3,s.ry+t*s.sp*0.42,s.rz+t*s.sp*0.22);
+    dummy.scale.setScalar(s.sc);
+    dummy.updateMatrix();cells.setMatrixAt(i,dummy.matrix);
+  }
+  cells.instanceMatrix.needsUpdate=true;
+  cells.material.emissiveIntensity=0.18+depth*0.30;
+}
+rebuildCells();
+
+/* lights */
+const key=new THREE.SpotLight(0xfff3e0,40,17,0.33,0.80,1.5);
+key.position.set(0.5,8.4,1.0);key.target.position.set(0,0.9,0);scene.add(key,key.target);
+const hemi=new THREE.HemisphereLight(0x8fd8e8,0x05100d,0.30);scene.add(hemi);
+const rim=new THREE.DirectionalLight(0x9fe4ff,2.0);rim.position.set(-4.4,2.2,-3.4);scene.add(rim);
+const glow=new THREE.PointLight(0x2fd3b4,2.4,5.0,2);glow.position.set(0,0.75,0);scene.add(glow);
+
+/* post */
+const composer=new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene,camera));
+const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),0.32,0.7,0.90);
+composer.addPass(bloom);
+const grade=new ShaderPass({uniforms:{tDiffuse:{value:null},uT:{value:0},uD:{value:0}},
+  vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:`uniform sampler2D tDiffuse;uniform float uT,uD;varying vec2 vUv;
+    float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+    void main(){vec2 u=vUv;float ca=.0011+uD*.0026;
+      vec3 c;c.r=texture2D(tDiffuse,u+vec2(ca,0.)).r;c.g=texture2D(tDiffuse,u).g;
+      c.b=texture2D(tDiffuse,u-vec2(ca,0.)).b;
+      float d=distance(u,vec2(.5));c*=1.-smoothstep(0.30,1.02,d)*0.85;
+      c+=(h(u*vec2(1920.,1080.)+uT)-.5)*0.030;
+      gl_FragColor=vec4(c,1.);}`});
+composer.addPass(grade);
+composer.addPass(new OutputPass());
+
+/* camera path, scaled to a jar 2.40 units tall */
+const KEYS=[
+  [0.00,[ 0.88,1.44,5.25],[0, 1.16,0]],
+  [0.16,[ 2.82,1.94,3.86],[0, 1.26,0]],
+  [0.30,[ 1.28,3.22,2.38],[0, 1.62,0]],
+  [0.42,[ 0.15,3.30,0.74],[0, 1.86,0]],
+  [0.52,[ 0.06,2.14,0.30],[0, 1.42,0]],
+  [0.60,[ 0.03,1.62,0.14],[0, 1.04,0]],
+  [0.74,[ 0.00,1.05,0.09],[0, 0.44,0]],
+  [0.88,[ 0.00,0.56,0.07],[0, 0.10,0]],
+  [1.00,[ 0.00,0.28,0.05],[0,-0.14,0]]
+];
+const vA=new THREE.Vector3(),vB=new THREE.Vector3(),camLook=new THREE.Vector3();
+const ease=x=>x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2;
+function placeCamera(p){
+  let i=0;while(i<KEYS.length-2&&p>KEYS[i+1][0])i++;
+  const a=KEYS[i],b=KEYS[i+1];
+  const t=ease(Math.min(1,Math.max(0,(p-a[0])/(b[0]-a[0]))));
+  vA.fromArray(a[1]);vB.fromArray(b[1]);camera.position.lerpVectors(vA,vB,t);
+  vA.fromArray(a[2]);vB.fromArray(b[2]);camLook.lerpVectors(vA,vB,t);
+  camera.lookAt(camLook);
+}
+
+/* scroll state */
+const caps=[...document.querySelectorAll('.cap')];
+let p=0,target=0;
+function filmSpan(){return $('film').offsetHeight-innerHeight}
+function readScroll(){
+  const span=Math.max(1,filmSpan());
+  target=Math.min(1,Math.max(0,scrollY/span));
+}
+addEventListener('scroll',readScroll,{passive:true});
+readScroll();p=target;
+
+let t0=performance.now(),tPrev=t0;
+function frame(now){
+  requestAnimationFrame(frame);
+  const t=(now-t0)/1000;
+  const dt=Math.min(0.1,Math.max(0.0001,(now-tPrev)/1000));tPrev=now;
+  p+=(target-p)*(reduce?1:(1-Math.exp(-9*dt)));
+  if(Math.abs(target-p)<0.0004)p=target;
+  const inFilm=scrollY<filmSpan()+innerHeight;
+  canvas.style.visibility=inFilm?'visible':'hidden';
+  $('filmUI').style.visibility=inFilm?'visible':'hidden';
+  if(!inFilm){return}
+
+  placeCamera(p);
+  /* depth: 0 above the water, 1 at the bottom */
+  const surfP=0.595;
+  const depth=Math.min(1,Math.max(0,(p-surfP)/(1-surfP)));
+  const above=1-depth;
+  scene.fog.density=depth*depth*7.4;
+  const shaftFade=Math.min(1,Math.max(0,1-(p-0.24)/0.13));
+  shaft.visible=shaftFade>0.01;
+  shaft.material.uniforms.uA.value=0.17*shaftFade;
+  /* Beer-Lambert, the same law the bench computes. Light dies going down. */
+  const trans=Math.exp(-2.9*depth);
+  key.intensity=46*(0.03+trans*0.97);
+  hemi.intensity=0.30*(0.06+trans*0.94);
+  rim.intensity=2.0*(0.04+trans*0.96);
+  /* one cell still lit at the very bottom, and nothing more */
+  const ember=Math.pow(Math.max(0,(p-0.90)/0.10),2);
+  glow.intensity=1.5*trans+ember*2.6;
+  glow.distance=3.2+ember*1.6;
+  bloom.strength=0.30*(0.34+trans*0.66)+ember*0.34;
+  grade.uniforms.uT.value=t;grade.uniforms.uD.value=depth;
+  renderer.toneMappingExposure=1.05-depth*0.46;
+  placeCells(t,depth);
+
+  caps.forEach(c=>c.classList.toggle('on',p>=+c.dataset.from&&p<=+c.dataset.to));
+  $('railFill').style.height=(p*100).toFixed(2)+'%';
+  const mm=Math.round(depth*50);
+  $('depthN').textContent=mm;$('depth').classList.toggle('on',p>surfP-0.02);
+  $('scrollcue').style.opacity=p<0.03?1:0;
+  const land=p>0.945;
+  $('landing').classList.toggle('on',land);
+  $('filmskip').hidden=land;
+  composer.render();
+}
+requestAnimationFrame(frame);
+
+addEventListener('resize',()=>{
+  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth,innerHeight,false);composer.setSize(innerWidth,innerHeight);readScroll();
+},{passive:true});
+
+$('filmskip').addEventListener('click',()=>scrollTo({top:filmSpan(),behavior:reduce?'auto':'smooth'}));
+
+/* species swap: recolours the whole page, including the scrollbar */
+function setSpecies(i){
+  cur=(i+SP.length)%SP.length;
+  const s=SP[cur];
+  document.documentElement.style.setProperty('--algae-ink',s.cell);
+  document.documentElement.style.setProperty('--algae',s.deep);
+  /* the culture takes the species colour, but the top of a dense suspension is
+     much darker than the swatch: it is absorbing the light, not reflecting it. */
+  waterMat.color.set(s.deep);
+  surface.material.color.set(s.deep).multiplyScalar(0.42);
+  glow.color.set(s.cell);
+  $('nowname').textContent=s.sci;
+  rebuildCells();
+}
+$('nextSp').addEventListener('click',()=>setSpecies(cur+1));
+setSpecies(0);
+}
+</script>
+</body></html>

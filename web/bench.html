@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JAR by AOE</title>
+<meta name="claude:search" content="Build an algae culture the way you build a meal at a counter: four identical steps, each a full-colour band with a live jar on the left and a shelf of choices below. Pick the algae, the water, the recipe and the rig, and the jar shows the cells, bubbles and haze change. The result says whether it will grow, with the pH, saturation and light maths underneath.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0b1210);--soft:light-dark(#f4f7f5,#101917);--ink:light-dark(#10201b,#e8f1ed);
+--dim:light-dark(#4d5f58,#a3b5ad);--rule:light-dark(#d9e2de,#25332e);
+--acc:light-dark(#0b6b52,#44c9a0);--bad:light-dark(#b02a1f,#ff8a7a);
+--warn:light-dark(#8a5a00,#ffc155);--info:light-dark(#2f5fb0,#8fb4f0);
+--band:#0b5f66;--band2:#083f45;--cell:#2fd3b4}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.05;margin:0;text-wrap:balance;font-weight:700}
+p{margin:0}button,input,select{font:inherit;color:inherit}
+.wrap{max-width:1200px;margin:0 auto;padding-inline:max(5vw,18px)}
+.scroll{overflow-x:auto}
+:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ---- the one step template, used by all four steps and the result ---- */
+.stage{color:#fff;transition:background .8s}
+#st1{background:var(--b1)}#st2{background:var(--b2)}#st3{background:var(--b3)}#st4{background:var(--b4)}
+#st5{background:var(--b5)}
+#st5.bad{background:#6f1810}#st5.warn{background:#5f420a}
+/* each step pins and the next slides over it like a drawer, leaving a sliver of colour */
+@media (min-width:861px) and (min-height:700px){
+ .stage{position:sticky;min-height:100vh;display:grid;align-content:center;
+  box-shadow:0 -1px 0 rgba(255,255,255,.22),0 -14px 28px rgba(0,0,0,.28)}
+ #st1{top:0;z-index:1}#st2{top:11px;z-index:2}#st3{top:22px;z-index:3}
+ #st4{top:33px;z-index:4}#st5{top:44px;z-index:5}
+ .after{position:relative;z-index:6;background:var(--bg)}
+ .jarc{height:clamp(230px,31vh,310px)}
+}
+.stage .wrap{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);
+ gap:clamp(16px,3.4vw,54px);align-items:center;padding-block:clamp(18px,2.4vw,30px)}
+.brand{grid-column:1/-1;display:flex;justify-content:space-between;align-items:baseline;gap:16px;
+ padding-block:16px;border-bottom:1px solid rgba(255,255,255,.2)}
+.brand b{font:700 21px/1 "Space Grotesk",sans-serif}.brand b span{font-weight:500;font-size:13px;opacity:.75}
+.brand em{font-style:normal;font-size:12.5px;opacity:.7}
+.jarc{display:block;width:100%;height:clamp(250px,36vh,340px)}
+.lead{display:flex;align-items:center;gap:11px;margin-bottom:14px;
+ font:600 12px/1 Inter,sans-serif;letter-spacing:.15em;text-transform:uppercase;opacity:.9}
+.lead b{width:32px;height:32px;flex:none;border-radius:50%;border:1.5px solid rgba(255,255,255,.55);
+ display:grid;place-items:center;font:700 15px/1 "Space Grotesk",sans-serif;letter-spacing:0}
+.lead em{font-style:normal;opacity:.6;letter-spacing:.1em}
+.stage h2{font-size:clamp(30px,4.6vw,54px);letter-spacing:-.035em}
+.sci{margin-top:8px;font-size:15px;opacity:.85}
+.line{margin-top:13px;font-size:clamp(15px,1.4vw,18px);max-width:42ch;opacity:.95}
+.facts{list-style:none;margin:16px 0 0;padding:0;max-width:44ch}
+.facts li{display:flex;justify-content:space-between;gap:16px;align-items:baseline;padding:8px 0;border-top:1px solid rgba(255,255,255,.3)}
+.facts b{font-weight:600}.facts span{flex:none;font-size:13px;opacity:.8;font-variant-numeric:tabular-nums}
+.care{margin-top:11px;padding-top:10px;border-top:1px solid rgba(255,255,255,.3);font-size:14px;opacity:.85;max-width:46ch}
+.shelf{grid-column:1/-1;display:flex;gap:8px;overflow-x:auto;padding:12px 2px 20px;scrollbar-width:thin}
+.shelf button{flex:1 0 118px;min-height:94px;display:grid;justify-items:center;align-content:space-between;gap:7px;
+ padding:11px 7px 9px;border:0;border-radius:11px;background:rgba(0,0,0,.2);font-size:13px;line-height:1.2;color:#fff;cursor:pointer;transition:.18s}
+.shelf button:hover{background:rgba(0,0,0,.34)}
+.shelf button[aria-pressed=true]{background:#fff;color:#10201b;font-weight:600}
+.shelf i{width:38px;height:38px;border-radius:50%;display:block;border:2px solid rgba(255,255,255,.7)}
+.shelf button[aria-pressed=true] i{border-color:rgba(0,0,0,.15)}
+.more{grid-column:1/-1;padding-bottom:22px}
+.more summary{cursor:pointer;list-style:none;font:500 13px/1 Inter,sans-serif;opacity:.8;padding:10px 0}
+.more summary::-webkit-details-marker{display:none}
+.more summary::before{content:"＋  "}
+.more[open] summary::before{content:"−  "}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(144px,1fr));gap:12px;margin-top:8px}
+.grid label{display:block;font-size:12px;opacity:.75;margin-bottom:5px}
+.stage input,.stage select{width:100%;min-height:44px;padding:9px 11px;border:1px solid rgba(255,255,255,.3);
+ border-radius:9px;background:rgba(0,0,0,.22);color:#fff;font-size:16px}
+.stage option{color:#10201b}
+.stage .rowline{display:grid;grid-template-columns:14px minmax(0,1fr) 84px 76px 36px;gap:8px;align-items:center;
+ padding:7px 0;border-top:1px solid rgba(255,255,255,.25)}
+.stage .rowline b{font-weight:500;font-size:14.5px}
+.stage .rowline small{display:block;opacity:.7;font-size:11.5px;font-variant-numeric:tabular-nums}
+.stage .rowline input{text-align:right;min-height:40px;font-size:15px}
+.stage .rowline select{min-height:40px;font-size:14px;padding:6px 8px}
+.gdot{width:10px;height:10px;border-radius:50%;flex:none;display:inline-block}
+.x{min-height:40px;border:1px solid rgba(255,255,255,.3);border-radius:8px;background:none;cursor:pointer;color:#fff;opacity:.7}
+.x:hover{opacity:1;border-color:#fff}
+.addrow{display:grid;grid-template-columns:minmax(0,1fr) 84px 76px 36px;gap:8px;margin-top:12px}
+.key{display:flex;flex-wrap:wrap;gap:10px 16px;margin-top:12px;font-size:11.5px;opacity:.78}
+.key span{display:flex;align-items:center;gap:6px}
+.hint{font-size:12.5px;opacity:.75;margin-top:10px;max-width:70ch}
+@media(max-width:860px){.stage .wrap{grid-template-columns:minmax(0,1fr);gap:4px}.jarc{height:230px}
+ .shelf{order:-1;padding-bottom:8px}}
+@media(max-width:620px){.stage .rowline{grid-template-columns:14px minmax(0,1fr) 36px;row-gap:4px}
+ .stage .rowline>div{grid-column:2/-1}.stage .rowline input{grid-column:2/3}.stage .rowline select{grid-column:3/4}
+ .addrow{grid-template-columns:minmax(0,1fr) 76px 36px}.addrow input:first-child{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<span id="ac" style="color:var(--acc);display:none"></span><span id="bc" style="color:var(--bad);display:none"></span>
+
+<!-- STEP 1 -->
+<section class="stage" id="st1"><div class="wrap">
+ <div class="brand"><b>JAR <span>by AOE</span></b><em>prototype · nothing here is a safety assessment</em></div>
+ <canvas class="jarc" data-j="1" role="img" aria-label="The jar"></canvas>
+ <div>
+  <p class="lead"><b>1</b>Algae <em>· step 1 of 4</em></p>
+  <h2 id="t1">Spirulina</h2>
+  <p class="sci" id="c1"></p>
+  <p class="line" id="l1"></p>
+  <ul class="facts" id="f1"></ul>
+  <p class="care" id="n1"></p>
+ </div>
+ <div class="shelf" id="sh1" role="group" aria-label="Choose an algae"></div>
+</div></section>
+
+<!-- STEP 2 -->
+<section class="stage" id="st2"><div class="wrap">
+ <canvas class="jarc" data-j="2" role="img" aria-label="The jar"></canvas>
+ <div>
+  <p class="lead"><b>2</b>Water <em>· step 2 of 4</em></p>
+  <h2 id="t2">Deionised water</h2>
+  <p class="sci" id="c2"></p>
+  <p class="line" id="l2"></p>
+  <ul class="facts" id="f2"></ul>
+  <p class="care" id="n2"></p>
+ </div>
+ <div class="shelf" id="sh2" role="group" aria-label="Choose the base water"></div>
+</div></section>
+
+<!-- STEP 3 -->
+<section class="stage" id="st3"><div class="wrap">
+ <canvas class="jarc" data-j="3" role="img" aria-label="The jar"></canvas>
+ <div>
+  <p class="lead"><b>3</b>Recipe <em>· step 3 of 4</em></p>
+  <h2 id="t3">BG-11</h2>
+  <p class="sci" id="c3"></p>
+  <p class="line" id="l3"></p>
+  <ul class="facts" id="f3"></ul>
+  <p class="care" id="n3"></p>
+ </div>
+ <div class="shelf" id="sh3" role="group" aria-label="Choose a recipe"></div>
+ <details class="more" id="m3"><summary>Edit the recipe, compound by compound</summary>
+  <div id="rows"></div>
+  <div class="addrow">
+   <input id="q" list="cl" placeholder="Name or formula, e.g. CaCO3" autocomplete="off" aria-label="Compound">
+   <input id="qa" type="number" step="any" value="1" aria-label="Amount">
+   <select id="qu" aria-label="Unit"><option>g/L</option><option selected>mg/L</option><option>mM</option><option>µM</option></select>
+   <button class="x" id="qadd" type="button" title="Add">+</button>
+  </div>
+  <datalist id="cl"></datalist>
+  <div class="key">
+   <span><i class="gdot" style="background:#7fe08f"></i>Macronutrient</span>
+   <span><i class="gdot" style="background:#8fb4f0"></i>Trace metal</span>
+   <span><i class="gdot" style="background:#ffd36b"></i>Vitamin</span>
+   <span><i class="gdot" style="background:#6fdede"></i>Buffer</span>
+   <span><i class="gdot" style="background:#c8a4ff"></i>Chelator</span>
+   <span><i class="gdot" style="background:#c9c9c9"></i>Organic carbon</span>
+  </div>
+  <p class="hint" id="qhint">Type a formula and the bench works out the molar mass itself. Hydrates count: write MgSO4·7H2O or MgSO4*7H2O.</p>
+ </details>
+</div></section>
+
+<!-- STEP 4 -->
+<section class="stage" id="st4"><div class="wrap">
+ <canvas class="jarc" data-j="4" role="img" aria-label="The jar"></canvas>
+ <div>
+  <p class="lead"><b>4</b>Rig <em>· step 4 of 4</em></p>
+  <h2 id="t4">Lab shaker</h2>
+  <p class="sci" id="c4"></p>
+  <p class="line" id="l4"></p>
+  <ul class="facts" id="f4"></ul>
+  <p class="care" id="n4"></p>
+ </div>
+ <div class="shelf" id="sh4" role="group" aria-label="Choose a rig"></div>
+ <details class="more" id="m4"><summary>Fine tuning</summary>
+  <div class="grid">
+   <div><label for="ppfd">Light (µmol/m²/s)</label><input id="ppfd" type="number" step="any" value="100"></div>
+   <div><label for="pp">Photoperiod (h)</label><input id="pp" type="number" step="any" value="16"></div>
+   <div><label for="temp">Temperature (°C)</label><input id="temp" type="number" step="any" value="25"></div>
+   <div><label for="path">Path length (mm)</label><input id="path" type="number" step="any" value="50"></div>
+   <div><label for="vol">Volume (L)</label><input id="vol" type="number" step="any" value="1"></div>
+   <div><label for="biom">Target biomass (g/L)</label><input id="biom" type="number" step="any" value="0.5"></div>
+   <div><label for="carb">Gas supply</label><select id="carb"><option value="air">Ambient air, 400 ppm</option><option value="co2">Enriched CO₂, 5%</option><option value="flue">Flue gas, 12%</option><option value="none">Sealed, no gas</option></select></div>
+   <div><label for="ster">Sterilisation</label><select id="ster"><option value="autoclave">Autoclave</option><option value="filter">Filter</option><option value="none">None</option></select></div>
+   <div><label for="kabs">Absorption k (m²/g)</label><input id="kabs" type="number" step="any" value="0.2"></div>
+   <div><label for="phmode">pH</label><select id="phmode"><option value="auto">Computed from chemistry</option><option value="manual">Set by hand</option></select></div>
+   <div id="phwrap" style="display:none"><label for="ph">pH value</label><input id="ph" type="number" step="any" value="7.1"></div>
+  </div>
+  <p class="hint">Absorption k is an assumption, not a measurement. Real values run from roughly 0.05 to 0.5 m²/g, and every light figure moves with it.</p>
+ </details>
+</div></section>
+
+<!-- RESULT -->
+<section class="stage" id="st5"><div class="wrap">
+ <canvas class="jarc" data-j="5" role="img" aria-label="The jar"></canvas>
+ <div>
+  <p class="lead"><b>✓</b>The result</p>
+  <h2 id="t5">Reading the jar</h2>
+  <p class="sci" id="c5"></p>
+  <p class="line" id="l5"></p>
+  <ul class="facts" id="f5"></ul>
+  <p class="care" id="n5"></p>
+ </div>
+ <div class="shelf" id="sh5" role="group" aria-label="Jump back to a step"></div>
+</div></section>
+
+<style>
+.band{padding-block:clamp(30px,4.2vw,64px)}
+.q{font-size:clamp(26px,3.5vw,40px);letter-spacing:-.025em}
+.todo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;margin-top:22px}
+.todo div{background:var(--bg);border:1px solid var(--rule);border-left:4px solid var(--warn);border-radius:12px;padding:17px 19px}
+.todo div.bad{border-left-color:var(--bad)}
+.todo b{display:block;font:700 16px/1.25 "Space Grotesk",sans-serif;margin-bottom:5px}
+.todo p{font-size:14px;color:var(--dim)}
+.passline{margin-top:20px;font-size:14px;color:var(--dim)}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
+.acts button{min-height:48px;padding:12px 24px;border-radius:99px;border:1px solid var(--band);background:none;color:var(--band);cursor:pointer;font-weight:600;transition:.18s}
+.acts button:hover{background:var(--band);color:#fff}
+details.deep{margin-top:28px;border-top:1px solid var(--rule);padding-top:6px}
+details.deep summary{cursor:pointer;padding:14px 0;font:600 16px/1 "Space Grotesk",sans-serif;list-style:none}
+details.deep summary::-webkit-details-marker{display:none}
+details.deep summary::before{content:"＋  ";color:var(--band);font-weight:700}
+details.deep[open] summary::before{content:"−  "}
+.bl{margin-top:clamp(22px,2.8vw,38px)}
+.bl h3{font-size:18px;display:flex;flex-wrap:wrap;gap:9px;align-items:center}
+.bg{font:500 10px/1 Inter,sans-serif;letter-spacing:.05em;text-transform:uppercase;padding:5px 9px;border-radius:99px;border:1px solid currentColor}
+.b-calc{color:var(--acc)}.b-cite{color:var(--info)}.b-un{color:var(--warn)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:clamp(22px,3.4vw,46px);align-items:start}
+.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:14px;margin-top:14px}
+.three div{border:1px solid var(--rule);border-radius:11px;padding:16px 18px}
+.three span{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);display:block}
+.three b{font:700 clamp(26px,3vw,34px)/1 "Space Grotesk",sans-serif;display:block;margin-top:8px;font-variant-numeric:tabular-nums;color:var(--band)}
+.three em{font-style:normal;font-size:12px;color:var(--dim)}
+table{border-collapse:collapse;width:100%;margin-top:12px;font-size:15px}
+th,td{text-align:left;padding:9px 14px 9px 0;border-bottom:1px solid var(--rule)}
+th{font-weight:500;color:var(--dim);font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.fl{list-style:none;margin:12px 0 0;padding:0}
+.fl li{display:grid;grid-template-columns:26px minmax(0,1fr);gap:12px;padding:12px 0;border-bottom:1px solid var(--rule);align-items:start}
+.fl i{font-style:normal;font-weight:700;font-size:15px;line-height:1.4}
+.fl b{display:block;font-weight:600;font-size:15px}
+.fl span{font-size:14px;color:var(--dim);display:block;margin-top:3px;max-width:76ch}
+.fl em{font-style:normal;font-size:10px;letter-spacing:.05em;text-transform:uppercase;color:var(--dim);opacity:.75;display:block;margin-top:6px}
+.i-bad i{color:var(--bad)}.i-warn i{color:var(--warn)}.i-ok i{color:var(--acc)}.i-info i{color:var(--info)}
+#prof{width:100%;height:210px;display:block;margin-top:12px}
+.note{font-size:13px;color:var(--dim);margin-top:10px;max-width:80ch}
+.meth{font-size:14px;color:var(--dim);padding-left:18px}.meth li{margin-bottom:9px}.meth b{color:var(--ink);font-weight:500}
+.ph{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,6fr);gap:6px 26px;padding:12px 0;border-top:1px solid var(--rule)}
+.ph h4{font-size:17px;margin:0;font-family:"Space Grotesk",sans-serif}
+.ph p{font-size:14px;color:var(--dim);margin-top:3px}
+.bar{display:flex;align-items:center;gap:10px;font-weight:600;font-variant-numeric:tabular-nums}
+.bar i{height:24px;background:var(--band);border-radius:0 4px 4px 0;flex:none}
+.soft{background:var(--soft);border-block:1px solid var(--rule)}
+footer{background:#07211f;color:#9fb8b2;font-size:13px}
+footer a{color:#fff}
+@media(max-width:620px){.ph{grid-template-columns:minmax(0,1fr)}table{font-size:13px}}
+</style>
+
+<section class="band after"><div class="wrap">
+ <h2 class="q">What to do about it</h2>
+ <div class="todo" id="todo"></div>
+ <p class="passline" id="passline"></p>
+ <div class="acts"><button id="sheet" type="button">Copy prep sheet</button><button id="copy" type="button">Copy recipe</button></div>
+
+ <details class="deep" id="detail"><summary>Show the numbers</summary>
+  <p class="note" style="margin-top:0"><b style="color:var(--acc)">Calculated</b> is arithmetic or a named model you can check. <b style="color:var(--info)">Cited</b> is a published recipe. <b style="color:var(--warn)">Unverified</b> means it was written from memory and nobody has checked it.</p>
+  <div class="bl"><h3>pH <span class="bg b-calc">Calculated</span></h3><div id="phout"></div></div>
+  <div class="bl"><h3>Every check that ran <span class="bg b-calc">Calculated</span> <span class="bg b-un">Some rest on unverified species data</span></h3>
+   <ul class="fl" id="flags"></ul></div>
+  <div class="two bl">
+   <div><h3>Light through the culture <span class="bg b-calc">From your k</span></h3>
+    <p class="note">Beer–Lambert attenuation. The shaded part is below the compensation point, where cells respire more than they fix.</p>
+    <canvas id="prof" role="img" aria-label="Chart of light against depth into the culture"></canvas></div>
+   <div><h3>Against published recipes <span class="bg b-cite">Recipes cited</span></h3>
+    <p class="note" id="cmpn"></p><div class="scroll"><table id="cmp"></table></div></div>
+  </div>
+  <div class="bl"><h3>Elements in solution <span class="bg b-calc">Calculated</span></h3>
+   <div class="scroll"><table id="el"></table></div></div>
+  <div class="bl"><h3>Growth <span class="bg b-un">Not offered</span></h3><p class="note" id="growth"></p></div>
+ </details>
+</div></section>
+
+<section class="band soft after"><div class="wrap">
+ <h2 class="q">The wider algae world</h2>
+ <p class="note">Algae aren't one family. They're many separate groups, nearly all living on light, from bacteria to giant kelp.</p>
+ <div class="three" style="margin-top:18px">
+  <div><span>Living species</span><b>50,589</b></div>
+  <div><span>Fossil species</span><b>10,556</b></div>
+  <div><span>Phyla, in 63 classes</span><b>14</b></div>
+ </div>
+ <div id="phyla" style="margin-top:24px"></div>
+ <p class="note">Species counts: <a href="https://www.algaebase.org/pages/Journal-of-Phycology-2024-Guiry.pdf" style="color:inherit">Guiry 2024, Journal of Phycology</a>, from AlgaeBase as of 1 November 2023. AlgaeBase names the species; this bench only tries to grow them.</p>
+</div></section>
+
+<section class="band after"><div class="wrap two">
+ <div>
+  <h3 style="font-size:19px">The bench checks itself <span id="stsum" style="font-size:13px;font-weight:400;margin-left:6px"></span></h3>
+  <p class="note">These run in your browser on every load, against values worked out by hand.</p>
+  <ul class="fl" id="strows" style="font-size:14px"></ul>
+ </div>
+ <div>
+  <h3 style="font-size:19px">Methods and limits</h3>
+  <ul class="meth" style="margin-top:14px">
+   <li><b>Molar mass</b> from the formula, using standard atomic weights.</li>
+   <li><b>pH</b> from carbonate equilibrium at 25 °C, solved for either fixed total carbon (sealed) or fixed CO₂ pressure (open). Seawater uses salinity-corrected constants, which is why marine media land near 8.1 and not 8.6.</li>
+   <li><b>Calcium phosphate</b> as an ion activity product, reported relative to a published recipe on the same base water. Values for the amorphous phase span orders of magnitude, and seawater is itself supersaturated without precipitating, so an absolute threshold would call half the working media in the world broken.</li>
+   <li><b>Light</b> by Beer–Lambert, using the absorption coefficient you set.</li>
+   <li><b>Not built yet:</b> ionic strength and activity coefficients, phosphate and borate contributions to alkalinity, temperature correction of the constants, real solubility products.</li>
+   <li><b>Species growth records are a placeholder.</b> Written from general knowledge, not read off a source. Replace them record by record with citations before anyone relies on them.</li>
+  </ul>
+ </div>
+</div></section>
+<footer class="band after"><div class="wrap">JAR by AOE · prototype · Belagavi, Karnataka</div></footer>
+<script type="module" src="../src/app.js"></script>
+</body>
+</html>

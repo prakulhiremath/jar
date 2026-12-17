@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Read the scope first
+    url: https://github.com/prakulhiremath/jar/blob/main/SCOPE.md
+    about: What can be merged and what cannot. Two minutes, saves an afternoon.
+  - name: Sprint brief
+    url: https://github.com/prakulhiremath/jar/blob/main/docs/SPRINT.md
+    about: GDG VTU Belagavi, 17 to 19 December. How the contributor track is picked.

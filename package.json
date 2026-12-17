@@ -1,0 +1,15 @@
+{
+  "name": "jar",
+  "version": "0.1.0",
+  "description": "An open bench for algae growth media, and a field atlas of 24 species.",
+  "homepage": "https://jar.aliensonearth.in",
+  "repository": { "type": "git", "url": "https://github.com/prakulhiremath/jar" },
+  "license": "MIT",
+  "type": "module",
+  "private": false,
+  "scripts": {
+    "test": "node --test",
+    "serve": "python3 -m http.server 8080"
+  },
+  "engines": { "node": ">=18" }
+}
